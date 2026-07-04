@@ -158,7 +158,8 @@
       "Bash(git rm *)",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/api/business/dashboard)",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/report/anything)",
-      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/dashboard)"
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000/dashboard)",
+      "Bash(node \"C:\\\\Users\\\\Mam23\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Mam23-OneDrive--------GitHub-ouran-ratsadon\\\\52f5c31a-8ae5-4b00-a9e7-e33cb58ee278\\\\scratchpad\\\\fix-2569-yoy.js\")"
     ],
     "additionalDirectories": [
       "c:\\Users\\Mam23\\OneDrive\\เอกสาร\\GitHub\\ouran_ratsadon\\apps\\web",

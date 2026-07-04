@@ -4,25 +4,13 @@ import { useState, useMemo } from "react";
 import useSWR from "swr";
 import Link from "next/link";
 import {
-  ComposedChart,
-  Line,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  ReferenceLine,
-} from "recharts";
-import {
   TrendingUp,
   TrendingDown,
   ArrowUpRight,
   Minus,
   Info,
-  ExternalLink,
 } from "lucide-react";
+import FiscalTrendChart, { type OverlayKey } from "@/components/charts/FiscalTrendChart";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -39,7 +27,6 @@ interface FiscalRow {
 }
 
 type RangeKey = "5Y" | "10Y" | "All";
-type OverlayKey = "revenue" | "expenditure" | "debt";
 
 // ─── Formatting ───────────────────────────────────────────────────────────────
 
@@ -49,49 +36,7 @@ function fmt(n: number): string {
   return `${n.toLocaleString("th-TH")} ล้าน`;
 }
 
-function fmtAxis(n: number): string {
-  if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}ล้านล.`;
-  if (Math.abs(n) >= 1_000)     return `${Math.round(n / 1_000).toLocaleString()}พันล.`;
-  return `${n.toLocaleString()}ล.`;
-}
-
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
-
-// ─── Custom crosshair tooltip ─────────────────────────────────────────────────
-
-interface TooltipPayloadItem {
-  name: string;
-  value: number;
-  color: string;
-}
-
-function ChartTooltip({
-  active,
-  payload,
-  label,
-}: {
-  active?: boolean;
-  payload?: TooltipPayloadItem[];
-  label?: string;
-}) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl p-4 text-sm min-w-[220px]">
-      <p className="font-bold text-gray-700 dark:text-gray-200 mb-2">ปีงบประมาณ {label}</p>
-      {payload.map((p) => (
-        <div key={p.name} className="flex items-center justify-between gap-4 py-0.5">
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: p.color }} />
-            <span className="text-gray-500 dark:text-gray-400">{p.name}</span>
-          </span>
-          <span className="font-semibold tabular-nums" style={{ color: p.color }}>
-            {fmt(p.value)}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 // ─── Stat card ────────────────────────────────────────────────────────────────
 
@@ -311,92 +256,7 @@ export default function FiscalOverviewPage() {
           </div>
 
           {/* Chart */}
-          <ResponsiveContainer width="100%" height={360}>
-            <ComposedChart data={rows} margin={{ top: 8, right: 24, bottom: 8, left: 16 }}>
-              <CartesianGrid
-                strokeDasharray="3 3"
-                stroke="#e5e7eb"
-                strokeOpacity={0.6}
-                vertical={false}
-              />
-              <XAxis
-                dataKey="fiscalYear"
-                tick={{ fill: "#9CA3AF", fontSize: 11 }}
-                axisLine={{ stroke: "#E5E7EB" }}
-                tickLine={false}
-                tickFormatter={(v: string) => `ปี ${v}`}
-              />
-              <YAxis
-                yAxisId="main"
-                tick={{ fill: "#9CA3AF", fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={fmtAxis}
-                width={72}
-              />
-              <Tooltip content={<ChartTooltip />} />
-              <Legend
-                wrapperStyle={{ fontSize: 12, paddingTop: 12 }}
-                iconType="circle"
-              />
-
-              {/* Balance as a bar (can be negative) */}
-              <Bar
-                yAxisId="main"
-                dataKey="balance"
-                name="ดุลงบประมาณ"
-                fill={C.balance}
-                fillOpacity={0.5}
-                radius={[3, 3, 0, 0]}
-              />
-
-              {/* Revenue line */}
-              {overlays.has("revenue") && (
-                <Line
-                  yAxisId="main"
-                  type="monotone"
-                  dataKey="totalRevenue"
-                  name="รายได้รัฐบาล"
-                  stroke={C.revenue}
-                  strokeWidth={2.5}
-                  dot={{ r: 3.5, fill: C.revenue, strokeWidth: 0 }}
-                  activeDot={{ r: 5 }}
-                />
-              )}
-
-              {/* Expenditure line */}
-              {overlays.has("expenditure") && (
-                <Line
-                  yAxisId="main"
-                  type="monotone"
-                  dataKey="totalExpenditure"
-                  name="รายจ่ายงบประมาณ"
-                  stroke={C.expenditure}
-                  strokeWidth={2.5}
-                  dot={{ r: 3.5, fill: C.expenditure, strokeWidth: 0 }}
-                  activeDot={{ r: 5 }}
-                />
-              )}
-
-              {/* Public debt line */}
-              {overlays.has("debt") && (
-                <Line
-                  yAxisId="main"
-                  type="monotone"
-                  dataKey="publicDebt"
-                  name="หนี้สาธารณะ"
-                  stroke={C.debt}
-                  strokeWidth={2}
-                  strokeDasharray="6 3"
-                  dot={{ r: 3, fill: C.debt, strokeWidth: 0 }}
-                  activeDot={{ r: 5 }}
-                />
-              )}
-
-              {/* Zero line for balance reference */}
-              <ReferenceLine yAxisId="main" y={0} stroke="#D1D5DB" strokeDasharray="4 2" />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <FiscalTrendChart rows={rows} overlays={overlays} colors={C} formatValue={fmt} />
         </div>
 
         {/* ── Debt-to-GDP card ── */}
