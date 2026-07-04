@@ -130,3 +130,4 @@ Read the relevant doc before working in that area — keeps context lean while s
 - `docs/sample-data.md` — Civic data sources, Excel template columns, sample SME file plan
 - `docs/roadmap.md` — full Phase 0/1/2 breakdown with rationale for what's deferred and why
 - `docs/dev-roadmap-2026-06-08.md` — original gap-analysis snapshot + dev table (status notes superseded by `roadmap.md`)
+- `docs/budget-explorer-execution-plan.md` — proposed "audit-grade" expansion of the Civic Layer (Sprint 0-3 plan, F-01–F-18): separate Track A Python data pipeline (Benford's law, entity matching to e-GP procurement data, regression/outlier detection, ML risk scoring + SHAP, network analysis for bid-rigging) pre-computing static JSON, served by Track B (thin render layer, no client-side analysis) — references an external "Development Brief" not yet present in this repo; scope/sequencing relative to `roadmap.md` not yet reconciled
