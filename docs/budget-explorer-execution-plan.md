@@ -1,6 +1,6 @@
 # Execution Plan — Budget Explorer: จาก "เครื่องมือสำรวจ" สู่ "ระบบตรวจสอบ"
 
-**เอกสารอ้างอิง:** Development Brief (budget-explorer-dev-brief) · **จัดทำ:** 2026-07-04
+**เอกสารอ้างอิง:** Development Brief — `docs/budget-explorer-dev-brief.html` (นำเข้า repo แล้ว 2026-07-04) · **จัดทำ:** 2026-07-04 · **อัปเดตล่าสุด:** 2026-07-04 (audit ตาม Sprint 0 ข้อ 1 เสร็จ — ดูส่วนที่ 0)
 **หลักการกำกับสูงสุด (Non-negotiable):** **"คัดกรอง ไม่ใช่ตัดสิน"** — ทุก flag/คะแนนความเสี่ยงเป็นการคัดกรองเชิงสถิติ ไม่ใช่ข้อสรุปว่าทุจริต ทุกผลวิเคราะห์ต้อง **traceable** (กดดูที่มาได้) และมีข้อความกำกับตายตัวทุกหน้า (ตามส่วนที่ 6 + ภาคผนวก C.7 ของ Brief)
 
 **สถาปัตยกรรมหลัก:** แยก 2 ส่วนเด็ดขาดตามหมายเหตุเชิงเทคนิค (ส่วนที่ 5 ของ Brief)
@@ -12,16 +12,95 @@
 
 ---
 
+## 0. สถานะการปรับใช้กับ ouran_ratsadon (audit 2026-07-04 — Sprint 0 ข้อ 1 เสร็จแล้ว)
+
+### 0.1 การปรับฐานอ้างอิง (สำคัญ — อ่านก่อนใช้แผน)
+
+Brief ต้นฉบับเขียนขึ้นสำหรับ **budget-explorer.peoplesparty.or.th** (เว็บของพรรคการเมือง) — เรานำมาปรับใช้กับ **Civic Layer ของ ouran_ratsadon** ซึ่งมีผลต่อการตีความ 3 จุด:
+
+1. **ฐานที่ต่อยอดคือ Civic Layer ปัจจุบัน** (`/explore`, `/search`, `/project/[id]`, `/fiscal-overview`, `/compare`) ไม่ใช่เว็บพรรค — สถานะ "อยู่ตรงไหนของ pipeline 7 ชั้น" ของเราสูงกว่าที่ brief ประเมิน เพราะมีชั้นวิเคราะห์ rule-based อยู่แล้วบางส่วน (ดูตาราง 0.3)
+2. เหตุผลของ F-12 ("ลดข้อครหาเครื่องมือฝ่ายค้าน") ใช้กับเราน้อยลง — ouran_ratsadon เป็น portfolio project อิสระอยู่แล้ว แต่การแยก pipeline เป็น open-source ยังมีคุณค่าด้าน reusability
+3. ข้อจำกัด "โฮสต์ใต้โดเมนพรรค" ไม่ apply — แต่หลัก methodology-โปร่งใส (F-02) ยังบังคับเหมือนเดิมในฐานะเครื่องมือตรวจสอบ
+
+### 0.2 การตัดสินใจสถาปัตยกรรม (ยืนยันแล้ว 2026-07-04)
+
+**Track A เป็นเลเยอร์เสริม ไม่ใช่แทนที่ระบบเดิม:**
+
+- ระบบ red-flag ปัจจุบัน (`apps/web/lib/civic-red-flags.ts` Rules 1-4, TypeScript, enrich ตอน ETL) **คงอยู่ตามเดิม** — Track A เพิ่มชั้นวิเคราะห์ใหม่ (Benford, entropy, regression, risk score, network) ที่ระบบเดิมไม่มี
+- **Integration contract:** ผลลัพธ์ pre-computed ของ Track A ต้อง publish เป็น JSON ลง `apps/web/data/` (ไฟล์แยกจาก `budget-XXXX.json` เช่น `analysis-XXXX.json`) ตาม storage strategy ใน CLAUDE.md — civic read path อ่านจาก `process.cwd()/data` + in-memory cache เท่านั้น ห้ามเพิ่ม runtime dependency ไปยัง Python service หรือ Postgres ในเส้นทาง serving
+- แนวทางนี้**สอดคล้องกับ brief โดยธรรมชาติ** — brief กำหนด static JSON + thin render อยู่แล้ว ซึ่งตรงกับสถาปัตยกรรม cache-only ที่ Civic Layer ใช้มาตลอด
+- โค้ด pipeline อยู่ที่ `pipeline/` (repo root, แยกจาก `apps/`) — Python มี precedent อยู่แล้วที่ `apps/parser` แต่ pipeline เป็น batch job ไม่ใช่ microservice จึงแยก dir เพื่อไม่ปนกับ runtime services
+
+### 0.3 ผล Audit ฟีเจอร์ F-01–F-18 เทียบของที่มีอยู่จริง
+
+| Feature | สถานะใน ouran_ratsadon | มีแล้ว | ยังขาด (scope ที่เหลือจริง) |
+|---|---|---|---|
+| F-01 YoY | 🟡 บางส่วน | `change_pct` ทุกโครงการ + ป้าย % + red flag "เพิ่มผิดปกติ" + sort `change_desc` ใน `/search` + หน้า `/compare` | หน้า Top Movers เฉพาะ · real vs nominal (CPI ธปท.) |
+| F-02 Methodology | 🔴 ยังไม่มี | citation แหล่งข้อมูลทุกหน้า + `metadata.source`/`parsed_at` ใน JSON | หน้า methodology · ฟอร์มแจ้งข้อผิดพลาด · data version/commit hash บน UI · changelog |
+| F-03 API + Bulk | 🟡 บางส่วน | `/api/civic/export/csv` + `/api/civic/export/json` + ปุ่มดาวน์โหลดบน `/explore` + ระบบ ApiKey (`/settings/developer`) + `docs/nextjs-api.html` (ภายใน) | Parquet · data dictionary สาธารณะ · หน้า API docs สาธารณะ · ปุ่ม bulk หน้าแรก |
+| F-04 สถิติ | 🟡 เล็กน้อย | Rule 2 outlier (>3 SD ต่อหมวด) ใน `civic-red-flags.ts` | Benford + Chi-square · IQR · entropy · ตัวชี้วัดรายหน่วยงาน · ย้ายไป Python pipeline |
+| F-05 e-GP | 🔴 ยังไม่มี | (ระบุเป็น stretch ไว้แล้วใน `fiscal-intelligence-spec.md` ส่วนที่ 2) | ทั้งหมด — งานวิกฤตคือ entity matching |
+| F-06 ราคาต่อหน่วย | 🔴 ยังไม่มี | — | ทั้งหมด (พึ่ง F-05) |
+| F-07 บริบทตัวเลข | 🟡 บางส่วน | fiscal context bar บน `/explore` (% ของรายได้รัฐ, ขาดดุล, หนี้/GDP) | per capita (join ประชากร สปค.) · peer comparison |
+| F-08 Risk Score+SHAP | 🔴 ยังไม่มี | (rule-based flags เท่านั้น — by design) | ทั้งหมด |
+| F-09 งบท้องถิ่น | 🔴 ยังไม่มี | — | ทั้งหมด |
+| F-10 Network View | 🔴 ยังไม่มี | — | ทั้งหมด |
+| F-11 Crowdsource | 🟡 เล็กน้อย | rating + comment threads บน `/project/[id]` + admin moderation queue | แผนที่ · พิกัด/รูป · รายงานสถานะโครงการ · PDPA review |
+| F-12 Open-source | 🟡 บางส่วน | repo สาธารณะบน GitHub + open data download | แยก `pipeline/` เป็น public repo · license · governance/contribution guide |
+| F-13 Automated Insights | 🔴 ยังไม่มี (ฝั่ง civic) | (Business Layer มี diagnostic insights แต่คนละบริบท — reuse pattern ได้) | rule engine มหภาค + แถบ insights หน้าแรก |
+| F-14 Fiscal Space | 🟡 บางส่วน | `budget_type` (personnel/operating/investment/other) ทุกโครงการ + breakdown ต่อกรมใน treemap | มุมมองระดับชาติ ประจำ/ชำระหนี้/ลงทุน + % พื้นที่เหลือ + `bb_transaction_type` |
+| F-15 ลงทุน ≥20% (ม.20) | 🔴 ยังไม่มี | ข้อมูลตั้งต้นครบ: investment share คำนวณได้จาก `budget_type` เดิม + วงเงินขาดดุลมีใน `fiscal-summary.json` แล้ว → **เริ่มได้เร็วสุดในกลุ่ม P1** | gauge + เงื่อนไขสอง (≥ วงเงินขาดดุล) + การเตือน |
+| F-16 ภาระผูกพัน | 🔴 ยังไม่มี | ETL row มีฟิลด์ `obliged`/`crossFunc` อยู่แล้ว (ยังไม่ถูก surface) | aggregate + trend + UI |
+| F-17 หนี้ 4 กรอบ (ม.50) | 🟡 บางส่วน | `/fiscal-overview`: หนี้ + หนี้/GDP + เส้นเพดาน 70% (อัตราส่วนที่ 1) + กราฟ interactive `lightweight-charts` (zoom/pan/crosshair — อัปเกรดแล้ว 2026-07-04) | อีก 3 อัตราส่วน (ภาระหนี้/รายได้ ≤35%, หนี้ตปท./หนี้รวม ≤10%, ภาระหนี้ตปท./รายได้ส่งออก ≤5%) + พยากรณ์ MTFF |
+| F-18 ม.28 | 🔴 ยังไม่มี | — | ทั้งหมด |
+
+**นัยต่อ Sprint planning:** Sprint 1 เบาลงกว่าที่แผนเดิมประเมิน (F-01 เหลือ ~ครึ่ง, F-03 เหลือ ~ครึ่ง) — แนะนำดึง **F-15** (ข้อมูลตั้งต้นครบแล้ว) และ **F-17 ส่วนที่เหลือ** (หน้า+กราฟมีแล้ว เหลือเติมอัตราส่วน) จาก Sprint 2 มาเสริม Sprint 1 ได้หาก capacity เหลือ · Sprint 2 ยังหนักที่สุดเหมือนเดิม (entity matching F-05 ไม่มีของเดิมช่วยเลย)
+
+### 0.4 ผล API Discovery (Sprint 0 ข้อ 2–3 — ทดสอบจริง 2026-07-04) ✅ ทะลุ blocker แล้ว
+
+**อัปเดต (แก้ผลทดสอบรอบแรกที่สรุปผิด):** รอบแรกลอง `opend.data.go.th/govspending/...` และ CKAN action ตรงๆ ที่ `opend.data.go.th/api/3/action/*` แล้วเจอ redirect ไป `/register_api/` เข้าใจผิดว่า key ใช้ไม่ได้ — ที่จริง **domain ผิด**. เอกสารทางการ (`get-ckan/datastore_search?resource_id=...`) ชี้ว่า `opend.data.go.th/get-ckan/...` **301 redirect ไปที่ `data.go.th/api/3/action/...`** (คนละ subdomain) — พอยิงตรงไปที่ `data.go.th` ก็ได้ JSON ที่ถูกต้องทันที ด้วย key เดิมนั่นเอง (ไม่ต้อง subscribe เพิ่ม)
+
+**ยืนยันแล้วว่าใช้งานได้จริง:**
+
+| อะไร | ผล |
+|---|---|
+| Base URL ที่ใช้งานได้จริง | `https://data.go.th/api/3/action/` (ไม่ใช่ `opend.data.go.th/govspending/` ตาม brief) |
+| Auth | GET + header `api-key: <token>` — ตรงตามคู่มือ |
+| `datastore_search?resource_id=...` | ✅ ทำงาน — ทดสอบกับ `egpwinner` ได้ 500,000 records จริง |
+| `package_show` / `package_search` | ✅ ใช้ค้นหา dataset + resource_id ได้ (CKAN ระบุข้อมูลด้วย resource_id ต่อ package ไม่ใช่ endpoint name ตายตัวแบบที่ brief สื่อ) |
+
+**resource_id จริงที่ยืนยันแล้ว (บันทึกไว้ใน `pipeline/config.py::KNOWN_RESOURCES`):**
+- **`egpwinner`** (ผู้ชนะการเสนอราคา) — 5 resource, รวม ~500k+ แถว
+- **`summary_cgdcontract`** — 1 resource/ปีงบ (2558–2568)
+
+**⚠️ 2 ข้อจำกัดข้อมูลจริงที่ต้องรู้ก่อนสร้าง F-05/F-06/F-10:**
+1. **`egpwinner` มาสก์เลข TIN** — ฟิลด์ `เลขประจำตัวนิติบุคคล` เป็น `"xxxx"` ทุกแถวที่สุ่มดู → แผน F-10 (เชื่อมเครือข่ายผู้ชนะด้วย TIN) **ใช้ตามแผนเดิมไม่ได้** ต้องหา fallback key (เช่น ชื่อผู้ชนะ + normalize) หรือแหล่งอื่น
+2. **`summary_cgdcontract` เป็นข้อมูลระดับหน่วยงาน ไม่ใช่ระดับสัญญา** — มีแค่ `จำนวนโครงการ` + `วงเงินงบประมาณ` ต่อหน่วยงาน **ไม่มี** `price_build`/`sum_price_agree`/ผู้ชนะรายสัญญาตามที่ brief อ้าง (`cgdcontract`) → **ยังไม่พบ dataset ระดับรายสัญญา** ที่ F-05/F-06 ต้องใช้จริง ค้นหาด้วยคำหลักหลายแบบ (ราคากลางรายโครงการ, รายละเอียดสัญญา ฯลฯ) ยังไม่เจอ — เป็นงาน discovery ที่ยังไม่ปิด
+
+**สถานะ Sprint 0:** ✅ ปลดบล็อกแล้ว — ingest stage ใช้งานได้จริงสำหรับ `egpwinner`/`summary_cgdcontract`; งานต่อไปคือ (ก) หา dataset รายสัญญาจริงสำหรับ F-05/F-06 (ข) ตัดสินใจ fallback key แทน TIN สำหรับ F-10
+
+
+### 0.5 สถานะ Pipeline Scaffold (Sprint 0 ข้อ 4 — เสร็จ 2026-07-04)
+
+โครง `pipeline/` ที่ repo root ครบ 5 ขั้น (ingest → raw → clean → analyze → publish) + `common/provenance.py` (traceability primitive):
+
+- ✅ **F-04 starter รันได้จริง** — `python run.py benford --year 2568` อ่าน `budget-2568.csv` → คำนวณ Benford (first-digit + Chi-square + MAD/conformity) + normalized entropy รายกระทรวง → เขียน `apps/web/data/analysis-2568.json` (32 กระทรวง, ทุก record มี `_provenance`)
+- ✅ **Provenance guard บังคับ** — `publish()` ปฏิเสธการเขียนถ้า record ใดขาด provenance (ตรง plan 4.2)
+- ✅ **Ingest gate** — `datastore_search()` ไม่มี `DATA_GO_TH_API_KEY` → error ชัดเจน ชี้ทางแก้ (ไม่ fake data); ยืนยันแล้วว่า**ใช้งานได้จริง**กับ `egpwinner` (500k records, เขียนลง `raw/` ถูกต้อง) — ดูส่วนที่ 0.4
+- 🟡 **ยังไม่ commit** + `analysis-*.json` ที่สร้างเป็น artifact พิสูจน์ contract — Track B ยังไม่มีตัวอ่าน (งาน F-04 UI, Sprint 2)
+
+---
+
 ## 1. Roadmap & Sprint Planning
 
 ### Sprint 0 — Pre-flight (3–5 วัน ก่อนเริ่ม Sprint 1)
 
 ตาม callout "สมมติฐานที่ต้องยืนยันก่อน" ใน Brief:
 
-1. Audit เว็บปัจจุบัน — ฟีเจอร์ไหนมีแล้ว ปรับ backlog ตามจริง
-2. ขอ API key ฟรีจาก `data.go.th` (ลงทะเบียน → ยืนยันอีเมล/Digital-ID → รับ User Token ส่งใน HTTP header)
-3. ทดสอบทุก endpoint ด้วย Postman ทีละตัว (`cgdcontract`, `egpwinner`, `bbgf_summary`, `bb_transaction_type`, `dla_*`) — ชื่อฟิลด์อาจเปลี่ยนจากเอกสาร
-4. ตั้งโครง repo แยก `pipeline/` กับ `web/` + ที่เก็บ raw API response (เก็บดิบเสมอ)
+1. ~~Audit เว็บปัจจุบัน — ฟีเจอร์ไหนมีแล้ว ปรับ backlog ตามจริง~~ ✅ **เสร็จ 2026-07-04** — ผลอยู่ในส่วนที่ 0.3 ด้านบน
+2. ~~ขอ API key ฟรีจาก `data.go.th`~~ ✅ **เสร็จ + ยืนยันใช้งานได้จริง 2026-07-04** — ดูส่วนที่ 0.4
+3. ~~ทดสอบทุก endpoint ด้วย Postman~~ ✅ **ทดสอบแล้ว 2026-07-04 (ผ่าน httpx แทน Postman) → base URL จริงคือ `data.go.th/api/3/action/` (brief เขียน path เก่า), `datastore_search` ใช้งานได้จริงกับ `egpwinner`/`summary_cgdcontract`** ดูส่วนที่ 0.4 (ยังต้องหา resource รายสัญญาแบบละเอียดสำหรับ F-05/F-06 เพิ่ม)
+4. ~~ตั้งโครง repo: `pipeline/`~~ ✅ **เสร็จ 2026-07-04** — โครง 5 ขั้นครบ, F-04 starter (Benford+entropy) รันได้จริงบน CSV เดิม, provenance guard ทำงาน (ดูส่วนที่ 0.5)
 
 ### Sprint 1 (สัปดาห์ 1–2) — P0: Quick wins + รากฐานความน่าเชื่อถือ
 

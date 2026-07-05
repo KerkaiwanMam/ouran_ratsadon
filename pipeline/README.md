@@ -1,0 +1,87 @@
+# Budget Explorer — Data Pipeline (Track A)
+
+Pre-computes the audit-analysis layer for the Civic Layer. This is **Track A** of
+the two-track architecture in `docs/budget-explorer-execution-plan.md`: a Python
+batch pipeline that ingests, cleans, analyses, and **pre-computes results into
+static JSON**. The web app (**Track B**) only renders that JSON — no heavy
+analysis runs on the client, and there is **no runtime dependency** from the web
+app back to this pipeline.
+
+> **Guiding principle (non-negotiable): "คัดกรอง ไม่ใช่ตัดสิน" (screen, don't judge).**
+> Every flag/score is a statistical screen, never a verdict of corruption, and
+> every number must be **traceable** — see `common/provenance.py`.
+
+## Why a separate pipeline
+
+Analysis (Benford, regression, ML risk scoring, network analysis) is heavy and
+runs at most once per fiscal-year data release. The Civic Layer already serves
+budget data from a cache-only read path (`apps/web/data/*.json` → in-memory
+cache; see `CLAUDE.md`). This pipeline plugs into that exact model: it writes
+`analysis-{year}.json` into `apps/web/data/`, and Track B joins it to the budget
+tree by `fiscalYear` + entity/project id. It **supplements** — does not replace —
+the existing TypeScript red-flag rules in `apps/web/lib/civic-red-flags.ts`.
+
+## The 5 stages (brief section 5)
+
+```
+[1 INGEST] → [2 RAW STORE] → [3 CLEAN + MATCH] → [4 ANALYZE] → [5 PUBLISH]
+  ingest/        raw/            clean/             analyze/      publish/
+```
+
+| Stage | Module | Status |
+|---|---|---|
+| 1 Ingest | `ingest/govspending.py` | scaffold — gated on `DATA_GO_TH_API_KEY` (Sprint 0) |
+| 2 Raw store | `raw/` (gitignored) | ready — every fetch stored verbatim before parsing |
+| 3 Clean + entity matching | `clean/entity_matching.py` | primitives ready; fuzzy match = Sprint 2 |
+| 4 Analyze | `analyze/statistics.py` | **F-04 starter working** (Benford + entropy + outliers) |
+| 5 Publish | `publish/writer.py` | ready — validates provenance, writes to `apps/web/data/` |
+
+`common/provenance.py` is the traceability primitive used by every stage: no
+record is published without a `_provenance` block (method, params, source
+dataset + version, timestamp). `publish()` refuses to write otherwise.
+
+## Setup
+
+```bash
+cd pipeline
+python -m venv .venv
+# Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Run the working starter (no API key needed)
+
+Runs the F-04 Benford + entropy analysis per ministry over the existing parsed
+budget CSV and writes `apps/web/data/analysis-2568.json`:
+
+```bash
+python run.py benford --year 2568
+python run.py benford --year 2568 --dry-run   # preview without writing
+```
+
+## Ingest (blocked on Sprint 0)
+
+`ingest/govspending.py` calls the Thailand Government Spending API
+(`https://opend.data.go.th/govspending/`). It needs a free key:
+
+1. Register at **data.go.th** → verify email / Digital-ID → receive a User Token.
+2. `export DATA_GO_TH_API_KEY=<token>` (sent in the `api-key` HTTP header).
+3. Verify each endpoint (`cgdcontract`, `egpwinner`, `bb_transaction_type`,
+   `dla_*`, …) with Postman first — field names may differ from the docs.
+
+Until the key is set, `fetch()` raises a clear, actionable error instead of
+returning fake data.
+
+## Layout
+
+```
+pipeline/
+├── config.py               # paths, API base/key, provenance version + git hash
+├── run.py                  # CLI orchestrator
+├── common/provenance.py    # traceability envelope (the non-negotiable core)
+├── ingest/govspending.py   # stage 1 — data.go.th client (needs API key)
+├── clean/entity_matching.py# stage 3 — amount/name cleaning + matching primitives
+├── analyze/statistics.py   # stage 4 — Benford, entropy, Z-score/IQR
+├── publish/writer.py       # stage 5 — provenance-checked JSON → apps/web/data/
+└── raw/                    # stage 2 — raw API responses (gitignored)
+```

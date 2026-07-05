@@ -5,6 +5,7 @@ import {
   getAvailableYears,
   findProject,
   getRelatedProjects,
+  getProjectHistoryAcrossYears,
 } from "@/lib/civic-cache";
 import RedFlagBadge from "@/components/civic/RedFlagBadge";
 import RatingWidget from "@/components/civic/RatingWidget";
@@ -67,6 +68,18 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
 
   const changeAbs = project.amount - project.previous_amount;
   const prevYear = String(Number(resolvedYear) - 1);
+
+  // Reconstruct the real cross-year history (project.history from the ETL
+  // only ever carries a single prior-year point — see civic-cache.ts) so the
+  // chart shows every fiscal year we actually have data for, not a fixed
+  // window. The dataset currently spans 3 years (2567-2569), so "5-year
+  // history" would be misleading — the heading below reflects the real count.
+  const fullHistory = getProjectHistoryAcrossYears(
+    ministry.name,
+    department.name,
+    project.name
+  );
+  const availableYears = getAvailableYears();
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6">
@@ -334,13 +347,21 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
             );
           })()}
 
-          {/* 5-year history chart */}
+          {/* Budget history chart — shows every fiscal year we actually have
+              data for (currently 3: 2567-2569), not a fixed 5-year window */}
           <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-4">
-            <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
-              ประวัติงบประมาณ 5 ปี
+            <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              ประวัติงบประมาณ
             </h2>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">
+              {fullHistory.length > 1
+                ? `มีข้อมูล ${fullHistory.length} ปีงบประมาณ (${fullHistory[0].year}–${fullHistory[fullHistory.length - 1].year})`
+                : "ไม่พบข้อมูลปีก่อนหน้าของโครงการนี้ — แสดงเฉพาะปีปัจจุบัน"}
+              {availableYears.length < 5 &&
+                ` · ระบบมีข้อมูลย้อนหลังรวมทั้งหมด ${availableYears.length} ปีงบประมาณ ณ ตอนนี้`}
+            </p>
             <ProjectHistoryChart
-              history={project.history}
+              history={fullHistory}
               currentYear={resolvedYear}
               hasFlag={hasFlag}
             />

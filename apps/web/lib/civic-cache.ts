@@ -15,12 +15,14 @@ import type {
   ProjectSummary,
   SearchFilters,
   BudgetType,
+  BudgetHistory,
 } from "@/types/civic";
 // enrichWithRedFlags is imported ONLY for auto-migration of JSON files that
 // either pre-date the enrichment-at-ETL change or were enriched with an older
 // rule version. Normal cache loads are just JSON.parse + cache.set — no O(n²)
 // Rule 3 on every cold start.
 import { enrichWithRedFlags, CURRENT_ENRICHMENT_VERSION } from "@/lib/civic-red-flags";
+import { primaryProvince } from "@/lib/thai-provinces";
 
 const cache = new Map<string, CivicBudgetYear>();
 // Tracks years currently being written back during auto-migration so two
@@ -381,6 +383,11 @@ export function findProject(
 
 export function invalidateYear(year: string): void {
   cache.delete(year);
+  provinceCache.delete(year);
+  // provinceDetailCache is keyed by `${year}:${province}` — drop the year's entries.
+  for (const key of provinceDetailCache.keys()) {
+    if (key.startsWith(`${year}:`)) provinceDetailCache.delete(key);
+  }
 }
 
 /**
@@ -403,31 +410,186 @@ export interface ProvinceData {
   redFlagCount: number;
 }
 
-/** Aggregate project budgets by province.
- *  "ทั่วประเทศ" (nationwide) is kept as a separate entry — callers can
- *  choose to display or exclude it. Provinces with empty/unknown names
- *  are bucketed under "ไม่ระบุ".
+// getProvinceData scans every item-detail string across a whole fiscal year,
+// which is a lot of regex work — memoize the result per fiscal_year so the
+// /explore map view (and any other caller) only pays for it once per year.
+const provinceCache = new Map<string, ProvinceData[]>();
+
+/**
+ * Aggregate budget by province by extracting province names from item-detail
+ * text (project.province is empty in the source data — see thai-provinces.ts).
+ *
+ * Budget is attributed at the ITEM level: each item's amount goes to the first
+ * province named in its detail text (primaryProvince). This is more accurate
+ * than a project-level guess because one project's items can span provinces,
+ * and first-only attribution avoids inflating totals when an item lists several
+ * places. Item amounts with no province — plus every amount in projects that
+ * have no item breakdown (project.items absent) — fall into "ไม่ระบุ" so the
+ * bucketed totals stay reconcilable. projectCount/redFlagCount count each
+ * project once per province it touches.
  */
 export function getProvinceData(data: CivicBudgetYear): ProvinceData[] {
+  const cached = provinceCache.get(data.fiscal_year);
+  if (cached) return cached;
+
   const byProvince = new Map<string, ProvinceData>();
+  // Track which projects have already been counted for a given province so
+  // projectCount / redFlagCount don't double-count a multi-item project.
+  const countedProjects = new Map<string, Set<string>>();
+
+  const bump = (province: string, amount: number, project: BudgetProject) => {
+    let entry = byProvince.get(province);
+    if (!entry) {
+      entry = { province, budget: 0, projectCount: 0, redFlagCount: 0 };
+      byProvince.set(province, entry);
+    }
+    entry.budget += amount;
+
+    let seen = countedProjects.get(province);
+    if (!seen) {
+      seen = new Set<string>();
+      countedProjects.set(province, seen);
+    }
+    if (!seen.has(project.id)) {
+      seen.add(project.id);
+      entry.projectCount += 1;
+      if (project.flags.length > 0) entry.redFlagCount += 1;
+    }
+  };
 
   for (const ministry of data.ministries) {
     for (const dept of ministry.departments) {
       for (const project of dept.projects) {
-        const raw = project.province?.trim() || "ไม่ระบุ";
-        let entry = byProvince.get(raw);
-        if (!entry) {
-          entry = { province: raw, budget: 0, projectCount: 0, redFlagCount: 0 };
-          byProvince.set(raw, entry);
+        if (project.items && project.items.length > 0) {
+          for (const item of project.items) {
+            const province = primaryProvince(item.name) ?? "ไม่ระบุ";
+            bump(province, item.amount, project);
+          }
+        } else {
+          // No item breakdown → we can't localise this budget.
+          bump("ไม่ระบุ", project.amount, project);
         }
-        entry.budget += project.amount;
-        entry.projectCount += 1;
-        if (project.flags.length > 0) entry.redFlagCount += 1;
       }
     }
   }
 
-  return Array.from(byProvince.values()).sort((a, b) => b.budget - a.budget);
+  const result = Array.from(byProvince.values()).sort((a, b) => b.budget - a.budget);
+  provinceCache.set(data.fiscal_year, result);
+  return result;
+}
+
+// ─── Single-province detail (drill-down for /province/[name]) ─────────────────
+
+export interface ProvinceMinistryShare {
+  ministryId: string;
+  ministryName: string;
+  budget: number;
+  projectCount: number;
+}
+
+export interface ProvinceProjectRow {
+  id: string;
+  name: string;
+  ministryName: string;
+  departmentName: string;
+  budget: number; // amount attributed to THIS province (sum of its matched items)
+  hasFlag: boolean;
+}
+
+export interface ProvinceDetail {
+  province: string;
+  budget: number;
+  projectCount: number;
+  redFlagCount: number;
+  byMinistry: ProvinceMinistryShare[];
+  byBudgetType: { type: BudgetType; budget: number }[];
+  topProjects: ProvinceProjectRow[];
+}
+
+const provinceDetailCache = new Map<string, ProvinceDetail | null>();
+
+/**
+ * Full drill-down for one province: total attributed budget, ministry mix,
+ * budget-type mix, and the projects that place spending there. Attribution is
+ * item-level (only items whose primaryProvince === provinceName contribute),
+ * consistent with getProvinceData. Returns null when the province has no
+ * attributed budget in this year. Memoized per year:province.
+ */
+export function getProvinceDetail(
+  data: CivicBudgetYear,
+  provinceName: string
+): ProvinceDetail | null {
+  const key = `${data.fiscal_year}:${provinceName}`;
+  if (provinceDetailCache.has(key)) return provinceDetailCache.get(key)!;
+
+  let budget = 0;
+  const ministryMap = new Map<string, ProvinceMinistryShare>();
+  const ministryProjects = new Map<string, Set<string>>();
+  const budgetTypeMap = new Map<BudgetType, number>();
+  const projectMap = new Map<string, ProvinceProjectRow>();
+
+  for (const ministry of data.ministries) {
+    for (const dept of ministry.departments) {
+      for (const project of dept.projects) {
+        if (!project.items || project.items.length === 0) continue;
+        let projShare = 0;
+        for (const item of project.items) {
+          if (primaryProvince(item.name) !== provinceName) continue;
+          projShare += item.amount;
+        }
+        if (projShare <= 0) continue;
+
+        budget += projShare;
+
+        // by ministry
+        let ms = ministryMap.get(ministry.id);
+        if (!ms) {
+          ms = { ministryId: ministry.id, ministryName: ministry.name, budget: 0, projectCount: 0 };
+          ministryMap.set(ministry.id, ms);
+          ministryProjects.set(ministry.id, new Set());
+        }
+        ms.budget += projShare;
+        const mp = ministryProjects.get(ministry.id)!;
+        if (!mp.has(project.id)) {
+          mp.add(project.id);
+          ms.projectCount += 1;
+        }
+
+        // by budget type
+        budgetTypeMap.set(project.budget_type, (budgetTypeMap.get(project.budget_type) ?? 0) + projShare);
+
+        // per project
+        projectMap.set(project.id, {
+          id: project.id,
+          name: project.name,
+          ministryName: ministry.name,
+          departmentName: dept.name,
+          budget: projShare,
+          hasFlag: project.flags.length > 0,
+        });
+      }
+    }
+  }
+
+  if (budget <= 0) {
+    provinceDetailCache.set(key, null);
+    return null;
+  }
+
+  const topProjects = Array.from(projectMap.values()).sort((a, b) => b.budget - a.budget);
+  const detail: ProvinceDetail = {
+    province: provinceName,
+    budget,
+    projectCount: projectMap.size,
+    redFlagCount: topProjects.filter((p) => p.hasFlag).length,
+    byMinistry: Array.from(ministryMap.values()).sort((a, b) => b.budget - a.budget),
+    byBudgetType: Array.from(budgetTypeMap.entries())
+      .map(([type, b]) => ({ type, budget: b }))
+      .sort((a, b) => b.budget - a.budget),
+    topProjects,
+  };
+  provinceDetailCache.set(key, detail);
+  return detail;
 }
 
 export function getRelatedProjects(
@@ -482,4 +644,31 @@ export function getRelatedProjects(
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((s) => s.item);
+}
+
+/**
+ * Reconstruct a project's amount across every fiscal year we actually have
+ * data for (via getAvailableYears()) — not just the single prior-year entry
+ * baked into `project.history` by the ETL (see civic-etl.ts). Matches on
+ * ministry+department+project NAME, the same key scheme used for YoY
+ * matching, so it's stable across years even though ids are re-slugified per
+ * ETL run. Returns only years where a match was found (sorted ascending) —
+ * callers should render however many points come back, not assume a fixed
+ * window, since the dataset currently only spans 3 fiscal years (2567-2569).
+ */
+export function getProjectHistoryAcrossYears(
+  ministryName: string,
+  departmentName: string,
+  projectName: string
+): BudgetHistory[] {
+  const results: BudgetHistory[] = [];
+  for (const year of getAvailableYears()) {
+    const data = getBudgetYear(year);
+    if (!data) continue;
+    const ministry = data.ministries.find((m) => m.name === ministryName);
+    const dept = ministry?.departments.find((d) => d.name === departmentName);
+    const project = dept?.projects.find((p) => p.name === projectName);
+    if (project) results.push({ year, amount: project.amount });
+  }
+  return results.sort((a, b) => a.year.localeCompare(b.year));
 }

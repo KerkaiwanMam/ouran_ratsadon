@@ -1,0 +1,15 @@
+# Raw API responses — large + regenerable, kept verbatim at runtime only.
+# (brief section 5: always keep raw responses; they're a local cache, not source.)
+raw/*
+!raw/.gitkeep
+
+# Published analysis output lands in apps/web/data/ (the civic read dir), not here.
+analysis-*.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/

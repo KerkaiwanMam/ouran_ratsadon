@@ -1,0 +1,24 @@
+# Budget Explorer data pipeline (Track A) — starter toolchain.
+# Per brief appendix B.9, install in waves as features land. This file pins the
+# first wave (statistics — F-04) plus the ingest client. Add ML / network deps
+# when their features (F-08 / F-10) start.
+
+# ── Data handling + statistics (F-01, F-04, F-06, F-14–F-17) ──
+pandas==2.2.2
+numpy==1.26.4
+scipy==1.13.1
+statsmodels==0.14.2
+
+# ── Ingest (F-05, F-09) — data.go.th govspending API ──
+httpx==0.27.0
+
+# ── Testing ──
+pytest==8.2.2
+
+# ── Later waves (uncomment when the feature starts) ──
+# benford_py==0.11.0          # F-04 at scale (starter uses a transparent manual impl)
+# scikit-learn==1.5.1         # F-08 anomaly detection / clustering
+# xgboost==2.1.0              # F-08 supervised risk scoring (when labels exist)
+# imbalanced-learn==0.12.3    # F-08 class imbalance (SMOTE)
+# shap==0.46.0                # F-08 explainability
+# networkx==3.3               # F-10 bid-rigging network analysis

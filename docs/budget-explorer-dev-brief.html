@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Development Brief — Budget Explorer (ระบบตรวจสอบงบประมาณ)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14181d; --paper:#fbfbf9; --surface:#ffffff; --line:#e4e5e2;
+    --muted:#697079; --accent:#0a6a70; --accent-soft:#e4f1f0; --accent-line:#bfe0dd;
+    --p0:#b3261e; --p0-bg:#fbe9e7; --p0-line:#f2c9c4;
+    --p1:#9a6400; --p1-bg:#f7efd8; --p1-line:#e8d49a;
+    --p2:#1a5a94; --p2-bg:#e6eff8; --p2-line:#c6dcf0;
+    --disp:'Space Grotesk','Noto Sans Thai',sans-serif;
+    --body:'Noto Sans Thai','Space Grotesk',sans-serif;
+    --mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--body); font-size:16px; line-height:1.65;
+    padding:0;
+  }
+  .wrap{max-width:920px; margin:0 auto; padding:0 24px;}
+  a{color:var(--accent); text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  code,.mono{font-family:var(--mono); font-size:0.86em;}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+  /* ---- hero ---- */
+  header.hero{border-bottom:1px solid var(--line); background:var(--surface);}
+  .hero-inner{max-width:920px; margin:0 auto; padding:40px 24px 36px;}
+  .eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:0.18em;
+    text-transform:uppercase; color:var(--accent); margin:0 0 14px;}
+  h1{font-family:var(--disp); font-weight:600; font-size:34px; line-height:1.15;
+    margin:0 0 10px; letter-spacing:-0.01em;}
+  .lede{font-size:17px; color:var(--muted); margin:0 0 24px; max-width:64ch;}
+  .meta{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:1px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden;}
+  .meta div{background:var(--surface); padding:12px 14px;}
+  .meta dt{font-family:var(--mono); font-size:11px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--muted); margin:0 0 3px;}
+  .meta dd{margin:0; font-size:14px; font-weight:500;}
+
+  /* ---- sections ---- */
+  section{padding:44px 0 8px;}
+  .sec-head{display:flex; align-items:baseline; gap:14px; margin:0 0 6px;
+    border-bottom:2px solid var(--ink); padding-bottom:10px;}
+  .sec-num{font-family:var(--mono); font-size:13px; font-weight:600; color:var(--accent);}
+  h2{font-family:var(--disp); font-weight:600; font-size:23px; margin:0; letter-spacing:-0.01em;}
+  .sec-sub{color:var(--muted); font-size:15px; margin:14px 0 22px; max-width:70ch;}
+  h3{font-family:var(--disp); font-weight:600; font-size:17px; margin:26px 0 10px;}
+
+  /* ---- callout ---- */
+  .callout{background:var(--accent-soft); border:1px solid var(--accent-line);
+    border-radius:10px; padding:18px 20px; margin:22px 0;}
+  .callout p{margin:0 0 8px;}
+  .callout p:last-child{margin:0;}
+  .callout strong{font-weight:600;}
+
+  /* ---- pipeline signature ---- */
+  .pipe{margin:24px 0 8px; border:1px solid var(--line); border-radius:12px; overflow:hidden;}
+  .pipe-row{display:flex; align-items:center; gap:14px; padding:13px 18px;
+    border-bottom:1px solid var(--line); background:var(--surface);}
+  .pipe-row:last-child{border-bottom:0;}
+  .pipe-row.gap{background:repeating-linear-gradient(135deg,#fff,#fff 10px,#fafaf7 10px,#fafaf7 20px);}
+  .pipe-row.here{background:var(--accent-soft);}
+  .pipe-n{font-family:var(--mono); font-size:12px; color:var(--muted); width:22px; flex:none;}
+  .pipe-name{font-weight:500; flex:1;}
+  .pipe-name span{display:block; font-size:13px; color:var(--muted); font-weight:400;}
+  .pipe-tag{font-family:var(--mono); font-size:11px; letter-spacing:0.06em; text-transform:uppercase;
+    padding:3px 9px; border-radius:20px; flex:none;}
+  .tag-here{background:var(--accent); color:#fff;}
+  .tag-gap{background:var(--p1-bg); color:var(--p1); border:1px solid var(--p1-line);}
+
+  /* ---- assessment two-col ---- */
+  .cols{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:20px 0;}
+  .col{border:1px solid var(--line); border-radius:10px; padding:4px 20px 14px; background:var(--surface);}
+  .col h3{font-size:15px; margin:18px 0 4px; display:flex; align-items:center; gap:8px;}
+  .dot{width:9px; height:9px; border-radius:50%; flex:none;}
+  .dot.good{background:var(--accent);}
+  .dot.bad{background:var(--p0);}
+  .col ul{margin:8px 0 0; padding:0 0 0 2px; list-style:none;}
+  .col li{position:relative; padding:0 0 0 18px; margin:0 0 9px; font-size:14.5px; line-height:1.55;}
+  .col li::before{content:""; position:absolute; left:0; top:9px; width:6px; height:6px; border-radius:50%; background:var(--line);}
+  .col.g li::before{background:var(--accent-line);}
+  .col.b li::before{background:var(--p0-line);}
+
+  /* ---- feature cards ---- */
+  .phase-label{font-family:var(--mono); font-size:12px; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--muted); margin:30px 0 4px; padding-top:8px;}
+  .feat{border:1px solid var(--line); border-radius:12px; background:var(--surface);
+    padding:0; margin:14px 0; overflow:hidden;}
+  .feat-top{display:flex; align-items:flex-start; gap:12px; padding:16px 20px 12px; border-bottom:1px solid var(--line);}
+  .feat-id{font-family:var(--mono); font-size:12px; font-weight:600; color:var(--muted); padding-top:3px;}
+  .feat-title{font-family:var(--disp); font-weight:600; font-size:17px; flex:1; line-height:1.3;}
+  .prio{font-family:var(--mono); font-size:11px; font-weight:600; letter-spacing:0.05em;
+    padding:4px 10px; border-radius:6px; flex:none; white-space:nowrap;}
+  .prio.p0{background:var(--p0-bg); color:var(--p0); border:1px solid var(--p0-line);}
+  .prio.p1{background:var(--p1-bg); color:var(--p1); border:1px solid var(--p1-line);}
+  .prio.p2{background:var(--p2-bg); color:var(--p2); border:1px solid var(--p2-line);}
+  .feat-body{padding:6px 20px 16px;}
+  .field{display:grid; grid-template-columns:110px 1fr; gap:12px; padding:9px 0; border-bottom:1px dashed var(--line);}
+  .field:last-child{border-bottom:0;}
+  .field dt{font-family:var(--mono); font-size:11px; letter-spacing:0.05em; text-transform:uppercase;
+    color:var(--muted); padding-top:2px;}
+  .field dd{margin:0; font-size:14.5px; line-height:1.55;}
+  .field dd code{background:var(--accent-soft); padding:1px 5px; border-radius:4px; color:var(--accent);}
+
+  /* ---- data table ---- */
+  .tbl{width:100%; border-collapse:collapse; margin:14px 0; font-size:14px;}
+  .tbl th,.tbl td{text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top;}
+  .tbl th{font-family:var(--mono); font-size:11px; letter-spacing:0.06em; text-transform:uppercase;
+    color:var(--muted); font-weight:600; border-bottom:2px solid var(--ink);}
+  .tbl td code{font-family:var(--mono); font-size:13px; color:var(--accent);}
+
+  .note-list{list-style:none; padding:0; margin:16px 0;}
+  .note-list li{position:relative; padding:0 0 0 26px; margin:0 0 12px; font-size:15px;}
+  .note-list li::before{content:"→"; position:absolute; left:0; top:0; color:var(--accent); font-family:var(--mono);}
+
+  footer{margin-top:40px; border-top:1px solid var(--line); background:var(--surface);}
+  .foot-inner{max-width:920px; margin:0 auto; padding:26px 24px 40px; color:var(--muted); font-size:13.5px;}
+
+  @media (max-width:680px){
+    h1{font-size:27px;} .cols{grid-template-columns:1fr;}
+    .field{grid-template-columns:1fr; gap:2px;}
+    .feat-top{flex-wrap:wrap;}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    a,.prio{transition:color .15s ease;}
+  }
+  @media print{
+    body{background:#fff;} .feat,.col,.pipe,.meta{break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Development Brief · สำหรับ Claude Code</p>
+    <h1>ยกระดับ Budget Explorer จาก “เครื่องมือสำรวจ” สู่ “ระบบตรวจสอบ”</h1>
+    <p class="lede">เอกสารนี้เป็นสเปกสำหรับต่อยอดเว็บสำรวจงบประมาณ (budget-explorer.peoplesparty.or.th) โดยเพิ่มชั้นวิเคราะห์ ชั้นเชื่อมโยงการใช้จ่ายจริง และชั้นให้คะแนนความเสี่ยง ทั้งหมดจัดเป็นรายการฟีเจอร์ที่มีลำดับความสำคัญและรายละเอียดเชิงเทคนิคพร้อมลงมือ</p>
+    <dl class="meta">
+      <div><dt>เป้าหมายผู้ใช้</dt><dd>Claude Code (นักพัฒนา)</dd></div>
+      <div><dt>ฐานที่ต่อยอด</dt><dd>Budget Explorer เดิม</dd></div>
+      <div><dt>ขอบเขต</dt><dd>จุลภาค (จับทุจริต) + มหภาค (วินัยการคลัง)</dd></div>
+      <div><dt>หลักการกำกับ</dt><dd>คัดกรอง ไม่ใช่ตัดสิน</dd></div>
+    </dl>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="callout">
+    <p><strong>วิธีใช้เอกสารนี้</strong> — อ่านส่วนที่ 1–2 เพื่อเข้าใจบริบทและช่องว่างก่อน ลงมือตามรายการฟีเจอร์ในส่วนที่ 3 โดยไล่จาก <span class="mono">P0 → P1 → P2</span> แต่ละฟีเจอร์มีช่อง “เสร็จเมื่อ” เป็นเกณฑ์ตรวจรับ ข้อมูล/endpoint อยู่ในส่วนที่ 4 ข้อควรระวังบังคับในส่วนที่ 6 ส่วนที่ 7–9 เป็น <strong>ภาคผนวกอ้างอิง</strong> (รายงานรีวิวฉบับเต็ม + คลังเทคนิค data analysis/math/ML/DL + สเปกหน้าจอ) ให้เปิดดูประกอบตอนลงมือแต่ละฟีเจอร์ โดยเฉพาะ F-04 ถึง F-10 ที่อ้างอิงเทคนิคจากภาคผนวก B โดยตรง ส่วน F-13 ถึง F-18 เป็นชุดวิเคราะห์มหภาค/วินัยการคลัง (สังเคราะห์จาก dashboard prototype) อ้างอิงกฎตาม พ.ร.บ.วินัยการเงินการคลังฯ ที่ตรวจสอบแล้ว</p>
+    <p><strong>สมมติฐานที่ต้องยืนยันก่อน</strong> — สเปกนี้ประเมินจากขอบเขตฟีเจอร์ที่เว็บประกาศ (สำรวจ + เปรียบเทียบรายปี + ค้นหา จากข้อมูล พ.ร.บ.งบประมาณ) หากเว็บมีบางฟีเจอร์อยู่แล้ว ให้ปรับ backlog ตามจริง</p>
+  </div>
+
+  <section id="context">
+    <div class="sec-head"><span class="sec-num">01</span><h2>บริบท: ตอนนี้เว็บอยู่ตรงไหนของ pipeline</h2></div>
+    <p class="sec-sub">การตรวจสอบงบประมาณครบวงจรมี 7 ชั้น ไล่จากแหล่งข้อมูลถึงการแจ้งเตือน เว็บปัจจุบันทำได้ดีในชั้นล่างสุด (แสดงข้อมูลงบตั้ง) แต่ชั้นวิเคราะห์ที่อยู่เหนือขึ้นไปยังว่างอยู่ — นั่นคือพื้นที่ที่ brief นี้จะเข้าไปเติม</p>
+
+    <div class="pipe">
+      <div class="pipe-row gap"><span class="pipe-n">7</span><span class="pipe-name">แจ้งเตือน + Dashboard เจาะรายโครงการ</span><span class="pipe-tag tag-gap">ยังขาด</span></div>
+      <div class="pipe-row gap"><span class="pipe-n">6</span><span class="pipe-name">Risk Scoring<span>คะแนนความเสี่ยงพร้อมเหตุผล (SHAP)</span></span><span class="pipe-tag tag-gap">ยังขาด</span></div>
+      <div class="pipe-row gap"><span class="pipe-n">5</span><span class="pipe-name">ชั้นวิเคราะห์<span>สถิติ / ML / เครือข่าย / NLP</span></span><span class="pipe-tag tag-gap">ยังขาด</span></div>
+      <div class="pipe-row gap"><span class="pipe-n">4</span><span class="pipe-name">Feature Engineering (red flags)</span><span class="pipe-tag tag-gap">ยังขาด</span></div>
+      <div class="pipe-row gap"><span class="pipe-n">3</span><span class="pipe-name">เชื่อมงบตั้ง ↔ การใช้จริง (e-GP, GFMIS)</span><span class="pipe-tag tag-gap">ยังขาด</span></div>
+      <div class="pipe-row here"><span class="pipe-n">2</span><span class="pipe-name">แสดง + ค้นหา + เทียบรายปี<span>งบตั้งจาก พ.ร.บ.งบประมาณ</span></span><span class="pipe-tag tag-here">อยู่ตรงนี้</span></div>
+      <div class="pipe-row here"><span class="pipe-n">1</span><span class="pipe-name">ข้อมูลอ่านได้ด้วยเครื่อง<span>แปลง PDF → ตาราง (ทำแล้ว)</span></span><span class="pipe-tag tag-here">อยู่ตรงนี้</span></div>
+    </div>
+  </section>
+
+  <section id="assessment">
+    <div class="sec-head"><span class="sec-num">02</span><h2>สรุปสถานะปัจจุบัน</h2></div>
+    <div class="cols">
+      <div class="col g">
+        <h3><span class="dot good"></span>จุดแข็งที่ต้องรักษาไว้</h3>
+        <ul>
+          <li>แก้ปัญหาต้นน้ำที่ยากที่สุด — แปลงเอกสาร PDF หลายหมื่นหน้าเป็นข้อมูลมีโครงสร้าง</li>
+          <li>ลดกำแพงการเข้าถึง เปลี่ยนผู้ตรวจสอบจากผู้เชี่ยวชาญไม่กี่คน เป็นประชาชนทั่วไป</li>
+          <li>เปรียบเทียบข้ามปีได้ ซึ่งเป็นแกนของการจับความผิดปกติจำนวนมาก</li>
+          <li>ค้นหาระดับรายการ ทำให้หยิบประเด็นไปตั้งคำถามต่อได้เร็ว</li>
+        </ul>
+      </div>
+      <div class="col b">
+        <h3><span class="dot bad"></span>ช่องว่างที่ต้องปิด</h3>
+        <ul>
+          <li>เป็นเครื่องมือ “สำรวจ” ยังไม่มีชั้นวิเคราะห์อัตโนมัติใด ๆ ผู้ใช้ต้องหาความผิดปกติเอง</li>
+          <li>ครอบคลุมแค่ “งบตั้ง” ไม่เห็น “งบใช้จริง” ที่การทุจริตส่วนใหญ่เกิดขึ้น</li>
+          <li>ไม่ครอบคลุมงบท้องถิ่น (อบจ./เทศบาล) ที่การตรวจสอบเบาบางที่สุด</li>
+          <li>ไม่มีหน้า methodology/แจ้งข้อผิดพลาด ตรวจย้อนความถูกต้องของการแปลงข้อมูลยาก</li>
+          <li>ตัวเลขงบเปล่า ๆ ขาดบริบท (per capita, % GDP, เทียบหน่วยงานคล้ายกัน)</li>
+          <li>ไม่มีมุมมองมหภาค/วินัยการคลัง (พื้นที่การคลัง, เพดานหนี้, รายจ่ายลงทุน 20%, ต้นทุนแฝง ม.28) — เติมด้วย F-13 ถึง F-18</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="backlog">
+    <div class="sec-head"><span class="sec-num">03</span><h2>Feature Backlog (จัดลำดับพร้อมลงมือ)</h2></div>
+    <p class="sec-sub">แต่ละฟีเจอร์คือหนึ่งหน่วยงานที่ส่งมอบได้ ระบุ: ทำอะไร / ทำไม / แนวทางเทคนิค / ข้อมูลที่ต้องใช้ / เสร็จเมื่อ — ทำ P0 ให้เห็นผลก่อน แล้วค่อยขยับขึ้น</p>
+
+    <p class="phase-label">P0 — Quick wins &amp; รากฐานความน่าเชื่อถือ</p>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-01</span><span class="feat-title">ตัวชี้วัดการเปลี่ยนแปลงปีต่อปีอัตโนมัติ</span><span class="prio p0">P0</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>ทุกรายการงบแสดงป้าย “โต/หด X% จากปีก่อน” และมีหน้าจัดอันดับรายการที่เปลี่ยนแปลงแรงที่สุด (ทั้งเพิ่มและลด) กรองตามกระทรวง/หน่วยงาน/หมวดได้</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>เปลี่ยนเว็บจาก “ดูข้อมูล” เป็น “เห็นประเด็น” ทันที สัญญาณผิดปกติจำนวนมากคือการเปลี่ยนแปลงปีต่อปี</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>เลขคณิตล้วน คำนวณ delta ฝั่ง client หรือ pre-compute ตอน build เทียบเงินเฟ้อด้วย: แสดง real vs nominal growth</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>ข้อมูลงบตั้งหลายปีที่มีอยู่แล้ว + ดัชนีเงินเฟ้อ (CPI) จากธนาคารแห่งประเทศไทย</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>ผู้ใช้เห็น top movers รายปีได้ใน 1 คลิก และแต่ละรายการมี % เปลี่ยนแปลงกำกับ</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-02</span><span class="feat-title">หน้า Methodology + ช่องแจ้งข้อผิดพลาด</span><span class="prio p0">P0</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>หน้าอธิบายที่มาข้อมูล วิธีแปลง PDF→ตาราง ข้อจำกัดที่ทราบ วันที่อัปเดต และปุ่มรายงานจุดที่ข้อมูลผิด (ผูกกับรายการนั้น ๆ)</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>ความน่าเชื่อถือคือทุกอย่างของเครื่องมือตรวจสอบ ยิ่งโฮสต์ใต้โดเมนพรรค ยิ่งต้องโปร่งใสเรื่อง methodology เพื่อกันข้อครหา</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>หน้า static + ฟอร์มรายงาน (ส่งเข้า GitHub issue หรือ Google Form) แสดง data version/commit hash ต่อชุดข้อมูล</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>บันทึกกระบวนการแปลงของทีม + changelog</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>ทุกหน้าข้อมูลมีลิงก์ไป methodology และผู้ใช้แจ้งข้อผิดพลาดรายรายการได้</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-03</span><span class="feat-title">เปิด Public API + Bulk download ให้เด่น</span><span class="prio p0">P0</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>เปิด endpoint สาธารณะให้ดึงข้อมูลงบทั้งชุด (JSON/CSV/Parquet) พร้อมเอกสาร API และปุ่มดาวน์โหลดทั้งปีในหน้าแรก</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>ให้ ecosystem (สื่อ นักวิจัย นักพัฒนา) ต่อยอดวิเคราะห์เองได้ ไม่ต้องรอทีมเดียว — คูณกำลังการตรวจสอบ</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>ถ้าข้อมูลเป็น static ใช้ pre-generated JSON/CSV + CDN ก็พอ ไม่ต้องมี backend หนัก มี schema/data dictionary ประกอบ</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>ชุดข้อมูลงบที่แปลงแล้ว</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>ดึงข้อมูลงบทั้งปีผ่าน URL เดียวได้ และมีหน้า docs อธิบายฟิลด์</dd></div>
+      </dl></div>
+    </div>
+
+    <p class="phase-label">P1 — ชั้นวิเคราะห์ + เชื่อมการใช้จริง</p>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-04</span><span class="feat-title">ชั้นสถิติเบื้องต้น (Benford / outlier / entropy)</span><span class="prio p1">P1</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>วิเคราะห์การกระจายตัวเลขรายหน่วยงานด้วย Benford’s Law, หารายการหลุดกลุ่มด้วย Z-score/IQR, วัดการกระจุกตัวของงบด้วย entropy พร้อมไฮไลต์ผลบนหน้าเว็บ</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>เป็นชั้นวิเคราะห์ต้นทุนต่ำที่สุดที่เปลี่ยนเว็บให้ “ชี้เป้า” ได้จริง โดยไม่ต้องมีข้อมูลทุจริตในอดีต</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>คำนวณล่วงหน้าด้วย Python (<code>scipy.stats</code>, <code>benford_py</code>) แล้ว serve ผลเป็น JSON — ฝั่ง web แค่ render กราฟ Benford + ป้าย outlier</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>ข้อมูลงบที่มีอยู่ (มูลค่ารายรายการ + สังกัดหน่วยงาน)</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>แต่ละหน่วยงานมีตัวชี้วัดเบี่ยงเบน Benford และรายการที่เป็น outlier ถูกทำเครื่องหมายอัตโนมัติ</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-05</span><span class="feat-title">เชื่อมงบตั้ง ↔ การจัดซื้อจริงใน e-GP</span><span class="prio p1">P1</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>ผูกรายการงบเข้ากับโครงการจัดซื้อจัดจ้างจริง แสดงผู้ชนะ ราคากลาง vs ราคาที่ตกลง วิธีจัดหา และจำนวนผู้แข่งขัน</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>upgrade ที่เพิ่มมูลค่าการตรวจสอบมากที่สุด — เห็นว่า “เงินไปถึงใคร ราคาสมเหตุสมผลไหม” ไม่ใช่แค่ “ตั้งงบอะไร”</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>ดึงผ่าน Thailand Government Spending API: <code>cgdcontract</code> (สัญญา) และ <code>egpwinner</code> (ผู้ชนะ + เลขผู้เสียภาษี) จับคู่ด้วยชื่อหน่วยงาน/ปีงบ (ต้องทำ entity matching)</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>ดูส่วนที่ 4 — ต้องขอ API key ฟรีจาก data.go.th</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>คลิกจากรายการงบ ไปเห็นสัญญาจริงที่เกี่ยวข้องพร้อมผู้ชนะและราคา</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-06</span><span class="feat-title">เทียบราคาต่อหน่วย (regression residual)</span><span class="prio p1">P1</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>สำหรับงานประเภทเดียวกัน (ถนน คสล./กม., ครุภัณฑ์รุ่นเดียวกัน) สร้างสมการทำนาย “ราคาที่ควรเป็น” แล้วไฮไลต์รายการที่จ่ายแพงกว่าคาดผิดปกติ (residual สูง)</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>จับ “จ่ายแพงเกินจริง” ได้ตรงจุด เป็นสัญญาณ inefficiency/ทุจริตที่ชัด</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd><code>statsmodels</code>/<code>scikit-learn</code> regression บนราคาต่อหน่วย ควบคุมตัวแปรพื้นที่/ขนาด แสดง residual เป็นกราฟ band</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>ราคาต่อหน่วยจาก e-GP (F-05) + ราคามาตรฐานครุภัณฑ์/สิ่งก่อสร้างจากสำนักงบประมาณ</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>โครงการที่ราคาต่อหน่วยหลุด band ถูกทำเครื่องหมายพร้อมค่าความต่างจากค่ากลาง</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-07</span><span class="feat-title">บริบทประกอบตัวเลข (per capita / % GDP / peer)</span><span class="prio p1">P1</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>แสดงงบเป็นต่อหัวประชากร, สัดส่วนต่อ GDP, และเทียบกับหน่วยงานที่ภารกิจใกล้เคียงกัน</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>ตัวเลขงบเปล่า ๆ ตีความยาก บริบทช่วยให้ประชาชนเห็นว่า “มาก/น้อย” เทียบกับอะไร</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>เลขคณิต join กับข้อมูลประชากร (สปค.) และ GDP (สศช./ธปท.)</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>ประชากรรายจังหวัด, GDP ประเทศ/จังหวัด</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>ทุกตัวเลขงบสำคัญมีมุมมองต่อหัว/% GDP ให้สลับดูได้</dd></div>
+      </dl></div>
+    </div>
+
+    <p class="phase-label">P2 — ขั้นสูง &amp; ความยั่งยืน</p>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-08</span><span class="feat-title">Risk Scoring + คำอธิบายแบบ SHAP</span><span class="prio p2">P2</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>รวม red flags (ผู้แข่งขันน้อย, ราคาชิดราคากลาง, ผู้ชนะกระจุกตัว, ประกาศสั้น ฯลฯ) เป็นคะแนนความเสี่ยงต่อโครงการ พร้อมแสดงว่าคะแนนมาจาก flag ตัวไหน น้ำหนักเท่าไหร่</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>ช่วยผู้ตรวจสอบจัดลำดับว่าควรเจาะโครงการไหนก่อน แต่ต้องอธิบายได้ ไม่ใช่กล่องดำ</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>anomaly detection (Isolation Forest) หรือ <code>XGBoost</code> ถ้ามีฉลาก + <code>SHAP</code> อธิบายผล ระวัง class imbalance วัดด้วย Precision-Recall</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>feature จาก F-05/F-06 + คดี ป.ป.ช./สตง. (ถ้ามี) เป็นฉลาก</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>หน้า project detail แสดงคะแนนเสี่ยง + breakdown เหตุผลรายปัจจัย</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-09</span><span class="feat-title">ขยายครอบคลุมงบท้องถิ่น (อบจ./เทศบาล)</span><span class="prio p2">P2</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>ดึงข้อมูลรายได้/เงินอุดหนุน/การจัดสรรของ อปท. เข้ามาแสดงและวิเคราะห์คู่กับงบรัฐบาลกลาง</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>งบท้องถิ่นเป็นจุดที่การตรวจสอบเบาบางที่สุด แต่กระทบชีวิตประชาชนโดยตรง</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>ชุด endpoint <code>dla_type</code>, <code>dla_allocate_income_type</code>, <code>dla_self_income_type</code>, <code>dla_subsidy_income_type</code></dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>ดูส่วนที่ 4</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>ค้นและเทียบงบระดับ อบจ./เทศบาล รายจังหวัดได้</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-10</span><span class="feat-title">มุมมองเครือข่ายจับฮั้วประมูล</span><span class="prio p2">P2</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>กราฟเชื่อมผู้รับเหมา ↔ หน่วยงาน ไฮไลต์กลุ่มที่ผลัดกันชนะ (bid rotation) หรือบริษัทที่อยู่จดทะเบียนเดียวกันแต่แข่งกันเอง</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>การทุจริตจัดซื้อมักเป็นเครือข่าย ตาคนมองรูปแบบนี้จากตารางไม่เห็น</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>สร้างกราฟด้วย <code>NetworkX</code> (community detection, centrality) เชื่อม DBD เพื่อได้ที่อยู่จดทะเบียน render ด้วย D3/Cytoscape</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd><code>egpwinner</code> + ข้อมูลนิติบุคคล DBD</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>ผู้ใช้เห็นและคลิกสำรวจกลุ่มผู้รับเหมาต้องสงสัยได้</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-11</span><span class="feat-title">ชั้น Crowdsource ตรวจโครงการในพื้นที่</span><span class="prio p2">P2</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>ให้ประชาชนปักหมุด/รายงานสถานะจริงของโครงการในพื้นที่ (สร้างเสร็จไหม ตรงสเปกไหม) เทียบกับงบที่ตั้ง</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>จับ “โครงการผี” หรือสร้างไม่ตรงสเปก ซึ่งไม่มีในข้อมูลทางการและโมเดลทำไม่ได้</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>แผนที่ + ฟอร์มรายงาน + moderation ป้องกันข้อมูลเท็จ ต้องคิดเรื่อง PDPA และการกลั่นกรอง</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>พิกัดโครงการจาก e-GP + รายงานจากผู้ใช้</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>ผู้ใช้รายงานสถานะโครงการพร้อมรูป/พิกัดได้ และแสดงบนแผนที่</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-12</span><span class="feat-title">แยกเป็น open-source project กลาง</span><span class="prio p2">P2</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>แยกตัวข้อมูล + เครื่องมือออกเป็นโปรเจกต์ open-source ที่ไม่ผูกกับพรรค รับ contribution จากภายนอกได้</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>เพิ่มความยั่งยืนและความน่าเชื่อถือข้ามขั้วการเมือง ลดข้อครหา “เครื่องมือฝ่ายค้าน”</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>public repo + license ชัดเจน + governance/contribution guide แยก data pipeline ออกจาก UI</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>โครงสร้างโปรเจกต์ทั้งหมด</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>มี public repo ที่คนภายนอก clone/contribute และ deploy เองได้</dd></div>
+      </dl></div>
+    </div>
+
+    <p class="phase-label">ชุดวิเคราะห์มหภาค / วินัยการคลัง — จาก dashboard prototype (เติมมิติที่ brief เดิมขาด)</p>
+    <div class="callout" style="margin-top:8px;">
+      <p><strong>ที่มา:</strong> ฟีเจอร์ F-13 ถึง F-18 สังเคราะห์จาก dashboard prototype (ไฟล์ Gemini) ที่วิเคราะห์ “กับดักงบประมาณ” เชิงมหภาค ต่างจาก F-01–F-12 ที่เน้นจุลภาค (จับทุจริตรายโครงการ) ทั้งสองชุดเสริมกัน ควรทำคู่กัน <strong>ตัวเลขใน prototype เป็นข้อมูลจำลอง</strong> ต้องแทนด้วยข้อมูลจริงจาก PBO/สบน./สำนักงบฯ ตามส่วนที่ 4</p>
+      <p><strong>แก้ให้อ้างมาตราถูกต้อง</strong> (prototype ใช้ ม.28 คลุมทุกอย่าง ซึ่งไม่ตรง): เพดานหนี้ 70%/GDP = กรอบ <strong>มาตรา 50</strong> · รายจ่ายลงทุน ≥20% = <strong>มาตรา 20</strong> · หนี้กึ่งการคลังนอกงบ = <strong>มาตรา 28</strong> ทั้งหมดอยู่ใน พ.ร.บ.วินัยการเงินการคลังของรัฐ พ.ศ. 2561</p>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-13</span><span class="feat-title">แถบสรุปข้อค้นพบอัตโนมัติ (Automated Insights)</span><span class="prio p0">P0</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>แถบสรุปประเด็นสำคัญอัตโนมัติจากข้อมูล เช่น “งบขยายตัวต่ำกว่าเงินเฟ้อ”, “รายจ่ายลงทุนใกล้แตะเกณฑ์ขั้นต่ำ 20%”, “ภาระผูกพันข้ามปีพุ่งสูง”</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>เปลี่ยนเว็บจาก “ดูข้อมูล” เป็น “เห็นประเด็น” ทันที — เหมือน F-01 แต่เป็นระดับภาพรวมทั้งงบ</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>rule-based ก่อน (เงื่อนไข if-then บนตัวชี้วัดหลัก) ไม่ต้องใช้ LLM ต่อยอดเป็น LLM summary ทีหลังได้ แต่ต้องอ้างอิงตัวเลขจริงเสมอ</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>ตัวชี้วัดที่คำนวณจาก F-14 ถึง F-17</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>หน้าแรกแสดงข้อค้นพบ 3–5 ข้ออัตโนมัติ แต่ละข้อกดดูตัวเลข/ที่มาได้</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-14</span><span class="feat-title">วิเคราะห์พื้นที่ทางการคลัง (Fiscal Space)</span><span class="prio p1">P1</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>แยกโครงสร้างงบเป็น รายจ่ายประจำ / ชำระหนี้ / รายจ่ายลงทุน / อื่น ๆ แสดงว่ารายจ่ายประจำ+หนี้กินพื้นที่งบไปเท่าไหร่ (ปัจจุบันงบประจำ ~70–72% ของงบทั้งปี)</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>บอกว่าเหลือ “พื้นที่จัดสรรงบใหม่” จริง ๆ แค่ไหน — แกนของการเข้าใจว่าทำไมงบลงทุนถึงถูกบีบ</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>จัดหมวดรายจ่ายจากข้อมูลงบ + donut/stacked chart ต่อยอดจากข้อมูลงบตั้งที่มีอยู่</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>งบตั้งจำแนกประเภทรายจ่าย (มีในข้อมูลเดิม) + <code>bb_transaction_type</code></dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>ผู้ใช้เห็นสัดส่วนโครงสร้างงบและ % พื้นที่ที่เหลือ</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-15</span><span class="feat-title">เฝ้าระวังสัดส่วนรายจ่ายลงทุน vs เกณฑ์กฎหมาย 20%</span><span class="prio p1">P1</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>แสดงสัดส่วนรายจ่ายลงทุนต่องบทั้งปี เทียบเส้นเกณฑ์ขั้นต่ำ พร้อมเตือนเมื่อเข้าใกล้/ต่ำกว่า</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>มาตรา 20 พ.ร.บ.วินัยการเงินการคลังฯ บังคับว่ารายจ่ายลงทุนต้อง <strong>ไม่น้อยกว่า 20%</strong> ของงบรายจ่ายประจำปี และไม่น้อยกว่าวงเงินขาดดุล — ต่ำกว่านี้คือผิดวินัยการคลัง</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>คำนวณสัดส่วน + gauge/threshold line + เทียบเงื่อนไขที่สอง (≥ วงเงินขาดดุล)</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>งบลงทุน vs งบรวม (ข้อมูลเดิม) + วงเงินขาดดุลจากเอกสารงบ/MTFF</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>แสดงสัดส่วนจริงเทียบเกณฑ์ 20% และเตือนอัตโนมัติเมื่อสุ่มเสี่ยง</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-16</span><span class="feat-title">ติดตามภาระผูกพันข้ามปี (“งบที่แตะไม่ได้”)</span><span class="prio p1">P1</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>คำนวณและแสดง % ของงบที่ผูกพันข้ามปีไปแล้ว (รายจ่ายที่จัดสรรใหม่ไม่ได้) ทั้งภาพรวมและรายหน่วยงาน</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>บอก “ความยืดหยุ่นทางการคลัง” ที่แท้จริง ยิ่งผูกพันสูง ยิ่งจัดงบใหม่ตามนโยบายได้น้อย</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>จำแนกรายการผูกพันข้ามปีจากข้อมูลงบ + แสดงแนวโน้มรายปี</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>งบผูกพันข้ามปีจากเอกสารงบประมาณ</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>แสดง % ผูกพันข้ามปีระดับภาพรวมและเจาะรายหน่วยงานได้</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-17</span><span class="feat-title">จอเฝ้าระวังหนี้สาธารณะ + 4 กรอบวินัยการคลัง</span><span class="prio p1">P1</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>แสดงหนี้สาธารณะ/GDP เทียบเพดาน 70% + พยากรณ์ตาม MTFF และแสดงครบทั้ง 4 อัตราส่วนกรอบวินัย</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>กรอบมาตรา 50 มี 4 อัตราส่วน: (1) หนี้/GDP ≤70% (2) ภาระหนี้/รายได้ ≤35% (3) หนี้ต่างประเทศ/หนี้รวม ≤10% (4) ภาระหนี้ต่างประเทศ/รายได้ส่งออก ≤5% — บางตัว (เช่น ภาระหนี้/รายได้) เคยขยับใกล้/เกินกรอบแล้ว การดูแค่หนี้/GDP ไม่พอ</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>ดึงตัวเลขจริงจาก สบน. (PDMO) + พยากรณ์จาก MTFF แสดงกราฟเส้น + เพดาน แต่ละอัตราส่วนมี gauge</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>สบน. (pdmo.go.th), แผนการคลังระยะปานกลาง MTFF, ธปท./สศช.</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>แสดงหนี้จริง + พยากรณ์ + สถานะครบ 4 อัตราส่วนพร้อมเส้นเพดาน</dd></div>
+      </dl></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-top"><span class="feat-id">F-18</span><span class="feat-title">โหมดต้นทุนแฝง / หนี้กึ่งการคลัง (ม.28)</span><span class="prio p2">P2</span></div>
+      <div class="feat-body"><dl>
+        <div class="field"><dt>ทำอะไร</dt><dd>toggle เปิด/ปิด เพื่อรวมภาระนอกงบประมาณ — หนี้กึ่งการคลังตามมาตรา 28 (ยอดค้างรวมกว่า 1 ล้านล้านบาท) + งบบุคลากรแฝง — แล้วดูว่าภาพหนี้/พื้นที่การคลังเปลี่ยนไปแค่ไหน</dd></div>
+        <div class="field"><dt>ทำไม</dt><dd>ภาระ ม.28 คือการให้หน่วยงานรัฐ (เช่น ธกส.) จ่ายก่อนแล้วรัฐชดใช้ทีหลัง <strong>ไม่ถูกนับเป็นหนี้สาธารณะทางการ ไม่ต้องผ่านสภา</strong> จึงเป็นจุดบอดความโปร่งใสที่สำคัญที่สุด การเปิดให้เห็น “ต้นทุนที่แท้จริง” คือคุณค่าหลักของฟีเจอร์นี้</dd></div>
+        <div class="field"><dt>เทคนิค</dt><dd>toggle สลับชุดตัวเลข base vs รวมต้นทุนแฝง อัปเดตกราฟหนี้/โครงสร้างงบพร้อมกัน</dd></div>
+        <div class="field"><dt>ข้อมูล</dt><dd>รายงานภาระ ม.28 (สบน./กระทรวงการคลัง), ประมาณการงบบุคลากรแฝง</dd></div>
+        <div class="field"><dt>เสร็จเมื่อ</dt><dd>toggle ทำงาน + <strong>ระบุชัดว่าเป็นการประมาณการ พร้อมวิธีคำนวณและที่มาโปร่งใส</strong> (บังคับ — กันการตีความผิด)</dd></div>
+      </dl></div>
+    </div>
+  </section>
+
+  <section id="data">
+    <div class="sec-head"><span class="sec-num">04</span><h2>แหล่งข้อมูล + API ที่ต้องใช้</h2></div>
+    <p class="sec-sub">แหล่งหลักคือ Thailand Government Spending (ภาษีไปไหน) รวมข้อมูล e-GP + งบ + เบิกจ่ายไว้ที่เดียว เปิด API ฟรี ขอ key ที่ data.go.th แล้วยิงไปที่ <code class="mono">https://opend.data.go.th/govspending/</code></p>
+    <table class="tbl">
+      <thead><tr><th>Endpoint</th><th>ได้ข้อมูลอะไร</th><th>ใช้กับฟีเจอร์</th></tr></thead>
+      <tbody>
+        <tr><td><code>cgdcontract</code></td><td>โครงการจัดซื้อจัดจ้าง e-GP: หน่วยงาน วิธีจัดหา ราคากลาง (<code>price_build</code>) ราคาที่ตกลง (<code>sum_price_agree</code>) ผู้ชนะ</td><td>F-05, F-06</td></tr>
+        <tr><td><code>egpwinner</code></td><td>รายชื่อผู้ชนะ + เลขผู้เสียภาษี (<code>winner_tin</code>) — ตัวเชื่อมเครือข่าย</td><td>F-05, F-10</td></tr>
+        <tr><td><code>bbgf_summary</code></td><td>งบที่ได้รับ vs เบิกจ่ายจริง + % การเบิกจ่าย</td><td>วิเคราะห์จังหวะเบิก</td></tr>
+        <tr><td><code>bb_transaction_type</code></td><td>งบแยกรายจ่ายประจำ vs ลงทุน รายหน่วยงาน</td><td>บริบทงบ, F-14, F-15</td></tr>
+        <tr><td><code>dla_*</code></td><td>ข้อมูล อปท.: ประเภทท้องถิ่น รายได้จัดสรร รายได้ตนเอง เงินอุดหนุน</td><td>F-09</td></tr>
+      </tbody>
+    </table>
+
+    <p class="sec-sub" style="margin-top:20px;">แหล่งข้อมูลเชิงมหภาค/วินัยการคลัง (สำหรับ F-14 ถึง F-18) — ส่วนใหญ่เป็นรายงาน/ชุดข้อมูลรายปี ไม่ใช่ API แบบ transaction ให้ดึงมา pre-compute</p>
+    <table class="tbl">
+      <thead><tr><th>แหล่ง</th><th>ได้ข้อมูลอะไร</th><th>ใช้กับฟีเจอร์</th></tr></thead>
+      <tbody>
+        <tr><td>สบน. / PDMO <code>pdmo.go.th</code></td><td>หนี้สาธารณะคงค้าง, สัดส่วนหนี้/GDP, 4 อัตราส่วนกรอบวินัย, หนี้ อปท., ต้นทุนต่อหน่วยผลผลิต</td><td>F-17, F-18</td></tr>
+        <tr><td>แผนการคลังระยะปานกลาง (MTFF)</td><td>พยากรณ์หนี้/GDP, ขาดดุล, ภาระผูกพันการคลัง รายปี 5 ปีข้างหน้า</td><td>F-15, F-16, F-17</td></tr>
+        <tr><td>สศช. / ธปท.</td><td>GDP, เงินเฟ้อ (CPI), ประมาณการเศรษฐกิจ</td><td>F-01, F-14, F-17</td></tr>
+        <tr><td>เอกสาร พ.ร.บ.งบประมาณ / สำนักงบฯ</td><td>โครงสร้างรายจ่าย, งบผูกพันข้ามปี, วงเงินขาดดุล</td><td>F-14, F-15, F-16</td></tr>
+        <tr><td>รายงานภาระ ม.28 (สบน./กระทรวงการคลัง)</td><td>ยอดคงค้างหนี้กึ่งการคลังนอกงบประมาณ</td><td>F-18</td></tr>
+      </tbody>
+    </table>
+    <ul class="note-list">
+      <li>ขอ API key ฟรี: ลงทะเบียนที่ <code>data.go.th</code> → ยืนยันอีเมล/Digital-ID → รับ User Token → แนบเป็น parameter <code>api-key</code> (แนะนำส่งใน HTTP header)</li>
+      <li>Bulk download ทั้งปีงบในไฟล์เดียว: <code>govspending.data.go.th/bulk/download</code> เหมาะกับงานวิเคราะห์ย้อนหลัง</li>
+      <li>ข้อมูลเสริม: <code>gdcatalog.go.th</code> (บัญชีข้อมูลกลาง), เอกสาร TOR จาก e-GP โดยตรง (สำหรับ NLP), ข้อมูลนิติบุคคล DBD (สำหรับ F-10)</li>
+      <li>ชื่อ parameter/ฟิลด์อาจเปลี่ยนได้ — ยึดหน้า API Documentation ปัจจุบัน และทดสอบทีละ endpoint ด้วย Postman ก่อนเขียนโค้ดดึงจริง</li>
+    </ul>
+  </section>
+
+  <section id="tech">
+    <div class="sec-head"><span class="sec-num">05</span><h2>หมายเหตุเชิงเทคนิค</h2></div>
+    <ul class="note-list">
+      <li>แยกสถาปัตยกรรมเป็น 2 ส่วน: <strong>data pipeline</strong> (Python — ดึง/ทำความสะอาด/วิเคราะห์ ล่วงหน้า) กับ <strong>web UI</strong> (render ผลสำเร็จรูป) การวิเคราะห์หนักไม่ควรอยู่ฝั่ง client</li>
+      <li>ถ้าข้อมูลอัปเดตไม่บ่อย (รายปี) ใช้ pre-computed static JSON/CSV + CDN ก็เพียงพอ ไม่ต้องมี backend หนักหรือ DB ใหญ่ตั้งแต่แรก</li>
+      <li>งานที่กินเวลาจริงคือ <strong>การทำความสะอาดและ entity matching</strong> (ชื่อหน่วยงานเขียนไม่สม่ำเสมอ, ตัวเลขเป็น string มี comma, จับคู่รายการงบกับสัญญา e-GP) เผื่อเวลาส่วนนี้ให้มาก</li>
+      <li>เก็บ raw API response ดิบไว้เสมอ เผื่อย้อนกลับมาแก้ตรรกะการแปลงภายหลัง ดึงแบบ incremental กัน rate limit</li>
+      <li>ทุกผลวิเคราะห์ต้อง <strong>traceable</strong> — กดดูที่มาของทุกคะแนน/ทุก flag ได้ นี่คือข้อกำหนด ไม่ใช่ทางเลือก</li>
+      <li>รักษาคุณภาพพื้นฐาน: responsive ถึงมือถือ, keyboard focus มองเห็น, respect reduced motion, โหลดเร็ว</li>
+    </ul>
+  </section>
+
+  <section id="guardrails">
+    <div class="sec-head"><span class="sec-num">06</span><h2>ข้อควรระวัง (บังคับ)</h2></div>
+    <div class="callout">
+      <p><strong>คัดกรอง ไม่ใช่ตัดสิน</strong> — ทุกคะแนนความเสี่ยงและ flag ต้องมีข้อความกำกับชัดว่าเป็นการคัดกรองเชิงสถิติ ไม่ใช่ข้อสรุปว่าทุจริต ต้องมีเจ้าหน้าที่ตรวจสอบยืนยัน ความผิดปกติทางสถิติ ≠ การทุจริต</p>
+      <p><strong>False positive มีต้นทุน</strong> — การชี้หน่วยงาน/บุคคลผิดกระทบชื่อเสียงและกฎหมาย จึงต้องเน้น explainability ทุกข้อกล่าวหาเชิงตัวเลขต้องอธิบายที่มาได้</p>
+      <p><strong>PDPA</strong> — การเชื่อมโยงข้อมูลบุคคล/นิติบุคคล (เช่น F-10, F-11) ต้องระวังกฎหมายคุ้มครองข้อมูลส่วนบุคคล ใช้เฉพาะข้อมูลเปิดที่เผยแพร่โดยชอบ</p>
+      <p><strong>ตัวเลขมหภาคต้องมาจากแหล่งจริง ไม่ใช่ค่าจำลอง</strong> — F-13 ถึง F-18 ต้องแทนตัวเลขจำลองใน prototype ด้วยข้อมูลจาก สบน./MTFF/สำนักงบฯ และอ้างมาตราให้ถูก (เพดานหนี้ = ม.50, ลงทุน 20% = ม.20, ต้นทุนแฝง = ม.28) การอ้างกฎหมายผิดในเครื่องมือตรวจสอบทำลายความน่าเชื่อถือทั้งระบบ</p>
+      <p><strong>โหมดต้นทุนแฝง (F-18) ต้องกำกับว่าเป็นการประมาณการ</strong> — หนี้ ม.28 และงบบุคลากรแฝงเป็นการประเมิน ไม่ใช่ตัวเลขทางการ ต้องแสดงวิธีคำนวณและที่มาทุกครั้ง ห้ามนำเสนอเป็นข้อเท็จจริงเด็ดขาด</p>
+    </div>
+  </section>
+
+  <section id="full-review">
+    <div class="sec-head"><span class="sec-num">07</span><h2>ภาคผนวก A — รายงานรีวิวฉบับเต็ม (Budget Explorer เดิม)</h2></div>
+    <p class="sec-sub">รีวิวจากการตรวจ budget-explorer.peoplesparty.or.th เทียบกับ pipeline การตรวจสอบงบประมาณ 7 ชั้น ใช้เป็นเหตุผลประกอบว่าทำไม backlog ในส่วนที่ 3 ถึงจัดลำดับแบบนี้</p>
+
+    <h3>จุดเด่น / ข้อดี</h3>
+    <ol>
+      <li><strong>แก้ปัญหาต้นน้ำที่สำคัญที่สุด — ข้อมูลอ่านได้ด้วยเครื่อง</strong> เอกสารงบต้นฉบับเป็น PDF หลายหมื่นหน้า การแปลงเป็นข้อมูลมีโครงสร้างคือด่านแรกที่ยากที่สุดของการตรวจสอบทุกแบบ ทีมนี้ทำส่วนนี้แล้วและแจกฟรี ซึ่งมีคุณค่ากับ ecosystem มากกว่าตัวเว็บเสียอีก</li>
+      <li><strong>ลดกำแพงการเข้าถึงของประชาชนทั่วไป</strong> จากเดิมที่ต้องเปิด PDF ไล่อ่านทีละหน้า กลายเป็นค้นหา/คลิกดูได้ — เปลี่ยนผู้ตรวจสอบจาก “ผู้เชี่ยวชาญไม่กี่คน” เป็น “ใครก็ได้”</li>
+      <li><strong>เปรียบเทียบข้ามปีได้</strong> เป็นฟังก์ชันวิเคราะห์ที่มีประโยชน์จริง เพราะสัญญาณผิดปกติจำนวนมากคือ “การเปลี่ยนแปลงปีต่อปี” เช่น งบหมวดไหนโตพรวดผิดปกติ หมวดไหนถูกตัด</li>
+      <li><strong>ค้นหาระดับรายการได้</strong> ทำให้สื่อ นักวิชาการ และประชาชนหยิบรายการเฉพาะไปตั้งคำถามต่อได้เร็ว เป็น force multiplier ของการตรวจสอบภาคประชาชน</li>
+      <li><strong>โปร่งใสเชิงกระบวนการ</strong> การเปิดข้อมูลให้คนภายนอกเห็นชุดเดียวกับที่ผู้อภิปรายในสภาใช้ ช่วยให้สังคมตรวจทานการวิเคราะห์ของพรรคเองได้ด้วย</li>
+    </ol>
+
+    <h3>ข้อเสีย / ข้อจำกัด</h3>
+    <ol>
+      <li><strong>เป็นเครื่องมือ “สำรวจ” ไม่ใช่เครื่องมือ “ตรวจสอบ”</strong> ตามกรอบ 3 ระดับ (ตรวจตัวเลข → จับสัญญาณทุจริต → วัดประสิทธิภาพ) เว็บนี้อยู่แค่ชั้นแสดงข้อมูล ยังไม่มีชั้นวิเคราะห์ใด ๆ — ไม่มี Benford, ไม่มี outlier detection, ไม่มี risk score ผู้ใช้ต้องมองหาความผิดปกติเอง</li>
+      <li><strong>ครอบคลุมเฉพาะ “งบตั้ง” ไม่ครอบคลุม “งบใช้จริง”</strong> ข้อมูลจาก พ.ร.บ.งบประมาณคือแผน แต่การทุจริตส่วนใหญ่เกิดตอนใช้ — ชั้นจัดซื้อจัดจ้าง (e-GP) และการเบิกจ่าย (GFMIS) ไม่ได้เชื่อมเข้ามา จึงเห็นว่า “ตั้งงบอะไร” แต่ไม่เห็นว่า “เงินไปถึงใคร ราคาสมเหตุสมผลไหม”</li>
+      <li><strong>ไม่ครอบคลุมงบท้องถิ่น</strong> พ.ร.บ.งบประมาณเป็นงบรัฐบาลกลาง+เงินอุดหนุน แต่งบ อบจ./เทศบาลที่มาจากรายได้ตนเองมหาศาลไม่อยู่ในเอกสารชุดนี้ ทั้งที่เป็นจุดที่การตรวจสอบเบาบางที่สุด</li>
+      <li><strong>ความเสี่ยงเรื่องความน่าเชื่อถือจากความเป็นเครื่องมือของพรรคการเมือง</strong> ต่อให้ข้อมูลถูกต้อง 100% การที่โฮสต์อยู่ใต้โดเมนพรรคทำให้ฝ่ายที่ถูกวิจารณ์ปัดตกได้ง่ายว่า “เครื่องมือฝ่ายค้าน” — เป็นข้อจำกัดเชิงโครงสร้าง ไม่ใช่เชิงเทคนิค</li>
+      <li><strong>คุณภาพข้อมูลขึ้นกับการแปลงเอกสาร</strong> การแปลง PDF เป็นตารางมีโอกาสคลาดเคลื่อน (ตัวเลขตกหล่น ชื่อรายการเพี้ยน) ถ้าไม่มีหน้าอธิบาย methodology + error reporting ที่ชัด ผู้ใช้ตรวจสอบความถูกต้องย้อนกลับยาก</li>
+    </ol>
+
+    <h3>สิ่งที่ยังขาด (เรียงตามผลกระทบ)</h3>
+    <ol>
+      <li>ชั้นวิเคราะห์อัตโนมัติ — flag รายการที่โต/หดผิดปกติปีต่อปี, เทียบกับอัตราเงินเฟ้อ, ไฮไลต์หมวดที่เบี่ยงจากค่าเฉลี่ยหน่วยงานคล้ายกัน</li>
+      <li>การเชื่อมโยงถึงการใช้จริง — ลิงก์รายการงบ → โครงการจัดซื้อใน e-GP → ผู้ชนะ → อัตราเบิกจ่าย ครบวงจรชีวิตของเงิน</li>
+      <li>ราคาต่อหน่วยเปรียบเทียบ — งบครุภัณฑ์/ก่อสร้างประเภทเดียวกัน หน่วยงานต่างกันจ่ายต่างกันแค่ไหน (จุดที่ regression residual ใช้ได้ตรง ๆ)</li>
+      <li>API / bulk download ในตัวเว็บ — ให้คนอื่นต่อยอดวิเคราะห์เองได้ ไม่ต้องรอทีมพรรค</li>
+      <li>หน้า methodology + แจ้งข้อผิดพลาด — บอกที่มาของข้อมูล วิธีแปลง ข้อจำกัด และช่องทางรายงานจุดผิด</li>
+      <li>บริบทประกอบตัวเลข — ตัวเลขงบเปล่า ๆ ตีความยาก ควรมี per capita, % ของ GDP, เทียบหน่วยงานภารกิจใกล้กัน</li>
+    </ol>
+
+    <h3>ควรพัฒนาเพิ่ม (จากง่ายไปยาก — แมปตรงกับ backlog ส่วนที่ 3)</h3>
+    <table class="tbl">
+      <thead><tr><th>ข้อเสนอจากรีวิว</th><th>อยู่ใน backlog ข้อไหน</th></tr></thead>
+      <tbody>
+        <tr><td>Quick win — ตัวชี้วัดเปลี่ยนแปลงอัตโนมัติ</td><td><code>F-01</code></td></tr>
+        <tr><td>สถิติเบื้องต้น (Benford, Z-score/IQR, entropy)</td><td><code>F-04</code></td></tr>
+        <tr><td>เชื่อม e-GP (ผูกแผนงบกับสัญญาจริงและผู้ชนะ)</td><td><code>F-05</code></td></tr>
+        <tr><td>Risk scoring + explainability (SHAP)</td><td><code>F-08</code></td></tr>
+        <tr><td>ขยายลงท้องถิ่น (ชุด <code>dla_*</code>)</td><td><code>F-09</code></td></tr>
+        <tr><td>Crowdsource layer — ปักหมุด/รายงานสถานะโครงการจริง</td><td><code>F-11</code></td></tr>
+        <tr><td>เชิงสถาบัน — แยกเป็น open-source project กลาง</td><td><code>F-12</code></td></tr>
+      </tbody>
+    </table>
+    <p class="sec-sub" style="margin-top:8px;">สรุปมุมมองรวมจากรีวิว: เว็บเดิมเป็นก้าวที่ดีมากในชั้น “data infrastructure + accessibility” ซึ่งเป็นรากฐานที่ขาดไม่ได้ แต่ยังอยู่แค่ชั้นล่างสุดของ pipeline (แสดงข้อมูล) ช่องว่างทั้งชั้นวิเคราะห์ ชั้นเชื่อมโยงการใช้จ่ายจริง และชั้น risk scoring คือพื้นที่ที่ backlog นี้เข้าไปเติม</p>
+  </section>
+
+  <section id="toolkit">
+    <div class="sec-head"><span class="sec-num">08</span><h2>ภาคผนวก B — คลังเทคนิค Data Analysis / Math / ML / DL</h2></div>
+    <p class="sec-sub">รวบรวมเทคนิคทั้งหมดที่คุยกันตลอดบทสนทนา จัดตามหมวดคณิตศาสตร์ ใช้เป็น reference เวลาทำ F-04, F-06, F-08, F-10 — คณิตศาสตร์แต่ละแขนงในนี้ไม่ใช่แค่ “อยู่เบื้องหลัง ML” แต่เป็นเครื่องมือตรวจสอบในตัวเอง หลายเทคนิคจับความผิดปกติได้โดยไม่ต้องใช้ ML เลย</p>
+
+    <h3>B.1 สถิติ (Statistics) — เครื่องมือตรวจสอบหลัก</h3>
+    <table class="tbl">
+      <thead><tr><th>เทคนิค</th><th>ใช้ตรวจอะไร</th></tr></thead>
+      <tbody>
+        <tr><td>Hypothesis testing (t-test, ANOVA)</td><td>ราคาต่อหน่วยของหน่วยงาน A ต่างจากค่าเฉลี่ยกลุ่มอย่างมีนัยสำคัญทางสถิติหรือบังเอิญ พิสูจน์ด้วย p-value ไม่ใช่แค่ “ดูสูง”</td></tr>
+        <tr><td>Regression + Residual analysis</td><td>สร้างสมการทำนาย “ราคาที่ควรเป็น” จากปัจจัย (ขนาด พื้นที่ วัสดุ) แล้วดู residual — โครงการที่จ่ายแพงกว่าคาดผิดปกติคือเป้าตรวจ ใช้ regression เป็นเครื่องตรวจจับ ไม่ใช่แค่ทำนาย</td></tr>
+        <tr><td>Benford’s Law + Chi-square</td><td>เลขนำหน้าหลักแรกของตัวเลขธรรมชาติกระจายตามรูปแบบเฉพาะ (เลข 1 ~30.1%, เลข 9 ~4.6%) เบี่ยงเบนมาก = สัญญาณปั้นตัวเลข/แบ่งซอยสัญญา</td></tr>
+        <tr><td>Outlier detection (Z-score, IQR)</td><td>หาค่าราคาต่อหน่วยผิดปกติ เทียบโครงการประเภทเดียวกันข้ามท้องถิ่น</td></tr>
+        <tr><td>Correlation + Confidence interval</td><td>งบที่ได้รับสัมพันธ์กับผลงานส่งมอบสมเหตุสมผลไหม / กำหนดขอบเขตปกติของราคาแต่ละประเภท</td></tr>
+      </tbody>
+    </table>
+    <p class="sec-sub">เครื่องมือ: <code>pandas</code>, <code>numpy</code>, <code>scipy.stats</code>, <code>statsmodels</code>, <code>benford_py</code></p>
+
+    <h3>B.2 Linear Algebra — ใช้ตรวจสอบโดยตรง</h3>
+    <table class="tbl">
+      <thead><tr><th>เทคนิค</th><th>ใช้ตรวจอะไร</th></tr></thead>
+      <tbody>
+        <tr><td>PCA (eigenvalue/eigenvector)</td><td>ลดมิติฟีเจอร์ของแต่ละสัญญาให้เหลือ 2–3 มิติ มองด้วยตา สัญญาผิดปกติจะหลุดกลุ่มให้เห็นชัด</td></tr>
+        <tr><td>Cosine similarity / Distance matrix</td><td>เทียบความคล้ายเอกสาร TOR สองฉบับ คล้าย 99% ทั้งที่คนละโครงการ → อาจ copy-paste ล็อกสเปก</td></tr>
+        <tr><td>Mahalanobis distance</td><td>วัดระยะผิดปกติที่คำนึงถึงความสัมพันธ์ระหว่างตัวแปร ดีกว่า Z-score เมื่อมีหลายตัวแปรสัมพันธ์กัน เช่น วงเงิน+ระยะเวลา+จำนวนผู้แข่งขันพร้อมกัน</td></tr>
+        <tr><td>Adjacency matrix</td><td>พื้นฐานของ network analysis ทั้งหมด บอกว่าใครเชื่อมกับใคร (ผู้รับเหมา ↔ หน่วยงาน) ใช้คำนวณ centrality ต่อ</td></tr>
+      </tbody>
+    </table>
+    <p class="sec-sub">เครื่องมือ: <code>numpy</code>, <code>scipy.linalg</code>, <code>scikit-learn</code></p>
+
+    <h3>B.3 Optimization — ใช้ตรวจสอบประสิทธิภาพการใช้จ่าย</h3>
+    <table class="tbl">
+      <thead><tr><th>เทคนิค</th><th>ใช้ตรวจอะไร</th></tr></thead>
+      <tbody>
+        <tr><td>Linear Programming (LP)</td><td>คำนวณการจัดสรรงบที่เหมาะสมที่สุด แล้วเทียบกับที่จัดสรรจริง ส่วนต่างมาก = inefficiency</td></tr>
+        <tr><td>DEA (Data Envelopment Analysis)</td><td>มาตรฐานสากลของงาน public sector efficiency วัดประสิทธิภาพหน่วยงานโดยเทียบ input (งบ) กับ output (ผลงาน) ข้ามหน่วยงาน หน่วยงานใช้งบมากแต่ได้ผลงานน้อย = efficiency score ต่ำ</td></tr>
+      </tbody>
+    </table>
+    <p class="sec-sub">เครื่องมือ: <code>scipy.optimize</code>, <code>PuLP</code>, <code>pyDEA</code>/<code>Pyfrontier</code></p>
+
+    <h3>B.4 Information Theory</h3>
+    <table class="tbl">
+      <thead><tr><th>เทคนิค</th><th>ใช้ตรวจอะไร</th></tr></thead>
+      <tbody>
+        <tr><td>Entropy</td><td>วัดความหลากหลายของผู้ชนะในแต่ละหน่วยงาน entropy ต่ำ = ผู้ชนะกระจุกตัวไม่กี่ราย น่าสงสัย</td></tr>
+        <tr><td>KL Divergence</td><td>เทียบการกระจายตัวของสัญญา (เช่น ตามวิธีจัดซื้อ) ของหน่วยงานหนึ่ง กับค่าเฉลี่ยทั้งประเทศ ต่างมากน่าสงสัย</td></tr>
+      </tbody>
+    </table>
+    <p class="sec-sub">เครื่องมือ: <code>scipy.stats.entropy</code>, <code>numpy</code></p>
+
+    <h3>B.5 Machine Learning</h3>
+    <p class="sec-sub"><strong>Unsupervised</strong> (ใช้บ่อยสุด เพราะข้อมูลทุจริตยืนยันแล้วหายาก): Anomaly Detection (Isolation Forest, Local Outlier Factor) จับสัญญาแปลกแยกจากกลุ่ม / Clustering (K-means, DBSCAN) จัดกลุ่มหน่วยงาน-ผู้รับเหมาตามพฤติกรรม</p>
+    <p class="sec-sub"><strong>Supervised</strong> (เมื่อมีคดี/ผลสอบในอดีตเป็นฉลาก): XGBoost/LightGBM เป็นตัวเลือกดีที่สุดสำหรับข้อมูลตาราง ต้องระวัง <strong>class imbalance</strong> อย่างหนัก (กรณีทุจริตเป็นส่วนน้อยมาก) ใช้ SMOTE/class weighting และวัดด้วย Precision-Recall/F1 ไม่ใช่ Accuracy</p>
+    <p class="sec-sub"><strong>Explainability:</strong> SHAP อธิบายว่าทำไมสัญญาได้คะแนนเสี่ยงสูง สำคัญเชิงกฎหมาย — ผลตรวจต้องอธิบายได้ ไม่ใช่กล่องดำ</p>
+    <p class="sec-sub">เครื่องมือ: <code>scikit-learn</code>, <code>XGBoost</code>, <code>LightGBM</code>, <code>imbalanced-learn</code>, <code>SHAP</code></p>
+
+    <h3>B.6 Network Analysis (จับฮั้วประมูล)</h3>
+    <p class="sec-sub">สร้างกราฟหน่วยงาน–ผู้รับเหมา–ที่อยู่จดทะเบียน วิเคราะห์ด้วย centrality + community detection เห็นรูปแบบ bid rotation (ผลัดกันชนะ) หรือบริษัทที่อยู่จดทะเบียนเดียวกันแต่แข่งกันเอง (สร้างภาพแข่งขันปลอม) เครื่องมือ: <code>NetworkX</code>, <code>igraph</code>, ต่อยอดเป็น GNN ด้วย <code>PyTorch Geometric</code></p>
+
+    <h3>B.7 Deep Learning (ใช้เมื่อมีเหตุผลรองรับเท่านั้น)</h3>
+    <p class="sec-sub">สำหรับข้อมูลตารางล้วน DL มักแพ้ XGBoost ใช้เฉพาะกรณีนี้: <strong>NLP</strong> — วิเคราะห์ TOR/สัญญาด้วยโมเดลภาษาไทย เช่น WangchanBERTa จับ TOR ล็อกสเปก / <strong>Time series</strong> (LSTM, Temporal Fusion Transformer) — จับการเบิกจ่ายผิดจังหวะ เช่น เร่งเบิกปลายปีงบ / <strong>GNN</strong> — ต่อยอด network analysis ทำนายความเสี่ยงบนเครือข่าย เครื่องมือ: <code>PyTorch</code>, <code>Hugging Face Transformers</code>, <code>PyTorch Geometric</code></p>
+
+    <h3>B.8 ตัวชี้วัดความเสี่ยง (Red Flags) ที่ควรแปลงเป็น Feature</h3>
+    <ol>
+      <li>จำนวนผู้เข้าแข่งขันน้อยผิดปกติ (1–2 ราย)</li>
+      <li>อัตราชนะของผู้รับเหมารายเดิมสูงในหน่วยงานเดียว</li>
+      <li>ราคาที่ชนะใกล้ราคากลางเกินไป (เช่น 99%+)</li>
+      <li>ระยะเวลาประกาศสั้นผิดปกติ</li>
+      <li>ใช้วิธีพิเศษ/เฉพาะเจาะจงบ่อย</li>
+      <li>การแบ่งซอยสัญญา — หลายสัญญาวงเงินต่ำกว่าเกณฑ์เล็กน้อยในช่วงเวลา/หน่วยงานเดียวกัน</li>
+      <li>การกระจุกตัวของผู้ชนะรายเดียวในหน่วยงานเดียว</li>
+      <li>ราคาต่อหน่วยสูงผิดปกติเทียบโครงการประเภทเดียวกันข้ามท้องถิ่น</li>
+      <li>อัตราเบิกจ่ายผิดจังหวะ — กระจุกปลายปีงบ</li>
+    </ol>
+
+    <h3>B.9 สรุปเครื่องมือทั้งหมด (Toolchain)</h3>
+    <table class="tbl">
+      <thead><tr><th>งาน</th><th>เครื่องมือ</th></tr></thead>
+      <tbody>
+        <tr><td>ดึงข้อมูล API</td><td><code>requests</code>, <code>httpx</code></td></tr>
+        <tr><td>จัดเก็บ</td><td>PostgreSQL, Parquet</td></tr>
+        <tr><td>จัดการข้อมูล</td><td><code>pandas</code>, <code>numpy</code></td></tr>
+        <tr><td>สถิติ + regression</td><td><code>scipy.stats</code>, <code>statsmodels</code></td></tr>
+        <tr><td>Benford</td><td><code>benford_py</code></td></tr>
+        <tr><td>Linear algebra / PCA</td><td><code>numpy</code>, <code>scipy.linalg</code>, <code>scikit-learn</code></td></tr>
+        <tr><td>Optimization / DEA</td><td><code>PuLP</code>, <code>scipy.optimize</code>, <code>pyDEA</code></td></tr>
+        <tr><td>ML (anomaly/cluster)</td><td><code>scikit-learn</code></td></tr>
+        <tr><td>ML (จัดอันดับเสี่ยง)</td><td><code>XGBoost</code>, <code>LightGBM</code></td></tr>
+        <tr><td>จัดการ imbalance</td><td><code>imbalanced-learn</code></td></tr>
+        <tr><td>อธิบายผล</td><td><code>SHAP</code></td></tr>
+        <tr><td>เครือข่าย</td><td><code>NetworkX</code>, <code>igraph</code></td></tr>
+        <tr><td>NLP / DL</td><td><code>Hugging Face</code>, WangchanBERTa, <code>PyTorch</code></td></tr>
+        <tr><td>Dashboard</td><td>Streamlit / Metabase / Power BI (หรือ web framework เดิมของ Budget Explorer)</td></tr>
+      </tbody>
+    </table>
+    <p class="sec-sub">ชุดที่ควรเริ่มจริงก่อน: <code>pandas + scipy + statsmodels + benford_py</code> (สถิติ, ตรง F-04) → เพิ่ม <code>scikit-learn + XGBoost + SHAP</code> (ML, ตรง F-08) → เพิ่ม <code>NetworkX</code> (เครือข่าย, ตรง F-10)</p>
+  </section>
+
+  <section id="screens">
+    <div class="sec-head"><span class="sec-num">09</span><h2>ภาคผนวก C — สเปกหน้าจอ Dashboard ที่ควรมีเมื่อทำครบ</h2></div>
+    <p class="sec-sub">เมื่อ backlog ทำครบถึง P2 หน้าเว็บควรขยายจากหน้าค้นหาปัจจุบัน เป็นชุดหน้าต่อไปนี้ ไล่จากภาพกว้างไปเจาะลึก (drill-down) — ใช้ประกอบตอนออกแบบ IA/routing</p>
+
+    <h3>C.1 หน้า Overview (ภาพรวม)</h3>
+    <p class="sec-sub">การ์ดสรุป KPI (จำนวน/วงเงินโครงการ, จำนวนติด flag) · แยกตามระดับรัฐบาลกลาง/อบจ./เทศบาล · heatmap ความเสี่ยงรายจังหวัด · กราฟแนวโน้มรายปี · Top 10 หน่วยงานเสี่ยงสุดและผู้รับเหมาที่ชนะบ่อยสุด</p>
+
+    <h3>C.2 หน้า Risk List (จัดอันดับความเสี่ยง)</h3>
+    <p class="sec-sub">ตารางจัดอันดับตาม risk score พร้อม filter (ปีงบ, ระดับหน่วยงาน, จังหวัด, วงเงิน, ประเภทงาน, วิธีจัดหา, ช่วงคะแนนเสี่ยง) แถบสีเขียว/เหลือง/แดงตามคะแนน ปุ่ม export</p>
+
+    <h3>C.3 หน้า Project Detail (เจาะรายโครงการ — สำคัญที่สุด)</h3>
+    <p class="sec-sub">ข้อมูลโครงการครบทุกฟิลด์ · คะแนนเสี่ยงรวม + breakdown เหตุผลแบบ SHAP (ห้ามเป็นกล่องดำ) · รายการ red flag ที่ติด · กราฟเทียบราคากับ peer · Benford indicator ระดับหน่วยงาน · timeline การจัดซื้อ · ลิงก์เอกสารต้นทางบน e-GP</p>
+
+    <h3>C.4 หน้า Network View (มุมมองเครือข่าย)</h3>
+    <p class="sec-sub">กราฟเชื่อมโยงผู้รับเหมา ↔ หน่วยงาน คลิก node ดูรายละเอียด ไฮไลต์กลุ่มต้องสงสัย (bid rotation, ที่อยู่เดียวกัน) ตารางคู่ความสัมพันธ์ผิดปกติพร้อมตัวเลขสนับสนุน</p>
+
+    <h3>C.5 หน้า Entity View (เจาะรายหน่วยงาน/ผู้รับเหมา)</h3>
+    <p class="sec-sub">โปรไฟล์พฤติกรรม (จำนวนโครงการ, วงเงิน, สัดส่วนวิธีจัดหา, entropy ผู้ชนะ) · DEA efficiency score เทียบหน่วยงานคล้ายกัน · อัตราเบิกจ่ายตามเวลา · รายการโครงการทั้งหมดเรียงตามความเสี่ยง</p>
+
+    <h3>C.6 หน้า Fiscal Health (สุขภาพการคลังมหภาค — จาก prototype)</h3>
+    <p class="sec-sub">อ้างเลย์เอาต์จาก dashboard prototype: แถบ Automated Insights (F-13) ด้านบน → KPI cards 4 ใบ (วงเงินรวม+เทียบเงินเฟ้อ / สัดส่วนลงทุน vs 20% / ภาระผูกพันข้ามปี / หนี้ต่อ GDP) → กราฟ 4 ช่อง (โครงสร้างงบ F-14 / เปลี่ยนแปลงงบรายพื้นที่ YoY / งบเทียบเงินเฟ้อ / พยากรณ์หนี้ F-17) → toggle “รวมต้นทุนแฝง ม.28” (F-18) ที่อัปเดตทุกกราฟพร้อมกัน ทุกตัวเลขต้องมีที่มาจริงและวันที่อัปเดต</p>
+
+    <h3>C.7 องค์ประกอบที่ต้องมีทุกหน้า</h3>
+    <p class="sec-sub">ที่มาข้อมูล + วันที่อัปเดต · คำเตือนตายตัว “คะแนนความเสี่ยงเป็นการคัดกรองเชิงสถิติ ไม่ใช่ข้อสรุปว่าทุจริต ต้องตรวจสอบยืนยันโดยเจ้าหน้าที่” · สำหรับหน้ามหภาค เพิ่มกำกับว่าค่าประมาณการ (โดยเฉพาะ ม.28) ไม่ใช่ตัวเลขทางการ · ทุกคะแนน/flag/ตัวเลขกดดูที่มาได้เสมอ</p>
+  </section>
+
+</div>
+
+<footer>
+  <div class="foot-inner">
+    เอกสารนี้เป็น development brief สำหรับต่อยอด Budget Explorer — จัดทำจากการวิเคราะห์ขอบเขตฟีเจอร์ที่เว็บประกาศเทียบกับกรอบการตรวจสอบงบประมาณ 7 ชั้น · แหล่งข้อมูลและ endpoint อาจเปลี่ยนได้ ตรวจสอบกับ documentation ปัจจุบันก่อนพัฒนา · ลำดับความสำคัญ P0/P1/P2 ปรับได้ตามทรัพยากรและฟีเจอร์ที่เว็บมีอยู่แล้ว
+  </div>
+</footer>
+
+</body>
+</html>
