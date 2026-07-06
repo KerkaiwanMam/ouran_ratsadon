@@ -243,7 +243,7 @@ export default function ExplorePage({ data, availableYears, provinces }: Props) 
       {view === "sunburst" && (
         <ViewPanel
           title="สัดส่วนงบประมาณแบบวงแหวน"
-          caption="วงใน = กระทรวง · วงนอก = หน่วยงานในสังกัด"
+          caption="ดูว่างบก้อนใหญ่ไปที่กระทรวงไหน — คลิกเพื่อเจาะดูหน่วยงานในสังกัด"
         >
           <SunburstChart ministries={data.ministriesWithDepts} year={year} />
         </ViewPanel>

@@ -9,6 +9,8 @@ import {
   computeMinistryList,
   computeProjectCount,
 } from "@/lib/civic-cache";
+import { getBudgetTypeAnalysis } from "@/lib/budget-analysis";
+import BudgetInsights from "@/components/civic/BudgetInsights";
 import {
   ArrowRight,
   Search,
@@ -119,6 +121,11 @@ function buildWhyStats(latestYear: string, totalBudget: number) {
 export default function LandingPage() {
   const { latestYear, totalBudget, projectCount, ministryCount, ministries } =
     getLatestMinistries();
+
+  // Year-over-year budget-type analysis (this year vs the prior year on disk).
+  const years = getAvailableYears();
+  const prevYear = years.length >= 2 ? years[years.length - 2] : null;
+  const budgetAnalysis = getBudgetTypeAnalysis(latestYear, prevYear);
 
   return (
     <>
@@ -326,6 +333,17 @@ export default function LandingPage() {
             </div>
           )}
         </section>
+
+        {/* ── Budget insights — YoY per-type, movers, filterable table ─────── */}
+        {budgetAnalysis.prevYear && (
+          <section className="py-16 md:py-20 bg-gray-50 dark:bg-gray-950 border-t border-gray-100 dark:border-gray-900">
+            <div className="max-w-6xl mx-auto px-5">
+              <Reveal>
+                <BudgetInsights analysis={budgetAnalysis} />
+              </Reveal>
+            </div>
+          </section>
+        )}
 
         {/* ── Two-layer concept — each card is a "portal" styled in its
                destination mode's theme (scoped data-theme) ─────────────────── */}

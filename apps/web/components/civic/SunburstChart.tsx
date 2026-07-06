@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Flag, ChevronRight, ChevronLeft, Lightbulb } from "lucide-react";
 import type { MinistryWithFullData, BudgetTypeBreakdown } from "@/types/civic";
+import { bahtWithExact, formatPct } from "@/lib/format";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -9,7 +11,7 @@ const TOP_N = 10;
 
 const COLORS_MAIN = [
   "#7F77DD", "#EF9F27", "#1D9E75", "#E24B4A", "#3B82F6",
-  "#F59E0B", "#10B981", "#EF4444", "#8B5CF6", "#06B6D4",
+  "#F59E0B", "#10B981", "#EC4899", "#8B5CF6", "#06B6D4",
 ];
 const COLOR_OTHER = "#94A3B8";
 
@@ -23,7 +25,7 @@ const BUDGET_TYPE_CONFIG: Record<
   other: { label: "รายจ่ายอื่น", color: "#94A3B8" },
 };
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// ─── Geometry helpers ─────────────────────────────────────────────────────────
 
 function polarToCartesian(cx: number, cy: number, r: number, angle: number) {
   const a = (angle - 90) * (Math.PI / 180);
@@ -53,13 +55,6 @@ function arcPath(
   ].join(" ");
 }
 
-function formatBudget(n: number): string {
-  if (n >= 1e12) return `฿${(n / 1e12).toFixed(2)} ล้านล้าน`;
-  if (n >= 1e9) return `฿${(n / 1e9).toFixed(1)} พันล้าน`;
-  if (n >= 1e6) return `฿${(n / 1e6).toFixed(0)} ล้าน`;
-  return `฿${n.toLocaleString("th-TH")}`;
-}
-
 // ─── Sector model ─────────────────────────────────────────────────────────────
 
 interface Sector {
@@ -71,7 +66,7 @@ interface Sector {
   endAngle: number;
   color: string;
   isOther: boolean;
-  otherCount?: number; // only for "Others" bucket
+  otherCount?: number;
   redFlagCount: number;
   clickable: boolean;
 }
@@ -89,15 +84,13 @@ function buildSectors(items: SectorSource[], total: number): Sector[] {
   const top = sorted.slice(0, TOP_N);
   const rest = sorted.slice(TOP_N);
 
-  const display: Array<
-    SectorSource & { isOther: boolean; otherCount?: number }
-  > = [
+  const display: Array<SectorSource & { isOther: boolean; otherCount?: number }> = [
     ...top.map((i) => ({ ...i, isOther: false })),
     ...(rest.length > 0
       ? [
           {
             id: "_others",
-            name: `อื่นๆ (${rest.length} รายการ)`,
+            name: `หน่วยงานอื่น ${rest.length} แห่ง`,
             budget: rest.reduce((s, r) => s + r.budget, 0),
             redFlagCount: rest.reduce((s, r) => s + (r.redFlagCount ?? 0), 0),
             isOther: true,
@@ -136,7 +129,7 @@ type DrillPath =
   | { level: 1; ministryId: string }
   | { level: 2; ministryId: string; deptId: string };
 
-// ─── Main component ───────────────────────────────────────────────────────────
+// ─── Component ────────────────────────────────────────────────────────────────
 
 interface Props {
   ministries: MinistryWithFullData[];
@@ -150,14 +143,15 @@ export default function SunburstChart({ ministries, year }: Props) {
   const cx = 200;
   const cy = 200;
   const outerR = 175;
-  const innerR = 70;
+  const innerR = 92;
   const svgSize = 400;
 
-  // ── Build sectors based on drill level ──────────────────────────────
+  // ── Build sectors for the current drill level ──
   let sectors: Sector[] = [];
   let centerTitle = "งบประมาณรวม";
   let centerAmount = ministries.reduce((s, m) => s + m.budget, 0);
-  let legendLabel = `กระทรวง (Top ${TOP_N} + อื่นๆ)`;
+  let legendLabel = "จัดอันดับตามกระทรวง";
+  let unitWord = "กระทรวง";
 
   if (drill.level === 0) {
     sectors = buildSectors(
@@ -170,13 +164,12 @@ export default function SunburstChart({ ministries, year }: Props) {
       })),
       centerAmount
     );
-    centerTitle = "งบประมาณรวม";
-    legendLabel = `กระทรวง (Top ${TOP_N} + อื่นๆ)`;
   } else if (drill.level === 1) {
     const ministry = ministries.find((m) => m.id === drill.ministryId)!;
     centerAmount = ministry.budget;
-    centerTitle = ministry.name.replace("กระทรวง", "กต.");
-    legendLabel = `สำนัก / กรม (Top ${TOP_N} + อื่นๆ)`;
+    centerTitle = ministry.name;
+    legendLabel = "จัดอันดับตามหน่วยงาน";
+    unitWord = "หน่วยงาน";
     sectors = buildSectors(
       ministry.departments.map((d) => ({
         id: d.id,
@@ -187,28 +180,18 @@ export default function SunburstChart({ ministries, year }: Props) {
       })),
       centerAmount
     );
-  } else if (drill.level === 2) {
+  } else {
     const ministry = ministries.find((m) => m.id === drill.ministryId)!;
     const dept = ministry.departments.find((d) => d.id === drill.deptId)!;
     centerAmount = dept.budget;
     centerTitle = dept.name;
-    legendLabel = "ประเภทค่าใช้จ่าย";
-    // 4 budget type sectors
+    legendLabel = "แบ่งตามประเภทค่าใช้จ่าย";
+    unitWord = "ประเภท";
     const bt = dept.budgetTypes;
-    const types = (
-      Object.keys(BUDGET_TYPE_CONFIG) as Array<keyof BudgetTypeBreakdown>
-    )
-      .map((k) => ({
-        id: k,
-        name: BUDGET_TYPE_CONFIG[k].label,
-        budget: bt[k],
-        redFlagCount: 0,
-        clickable: false,
-        _color: BUDGET_TYPE_CONFIG[k].color,
-      }))
+    const types = (Object.keys(BUDGET_TYPE_CONFIG) as Array<keyof BudgetTypeBreakdown>)
+      .map((k) => ({ id: k, name: BUDGET_TYPE_CONFIG[k].label, budget: bt[k], color: BUDGET_TYPE_CONFIG[k].color }))
       .filter((t) => t.budget > 0)
       .sort((a, b) => b.budget - a.budget);
-
     let angle = 0;
     sectors = types.map((t) => {
       const span = centerAmount > 0 ? (t.budget / centerAmount) * 360 : 0;
@@ -219,7 +202,7 @@ export default function SunburstChart({ ministries, year }: Props) {
         percentage: centerAmount > 0 ? (t.budget / centerAmount) * 100 : 0,
         startAngle: angle,
         endAngle: angle + span,
-        color: t._color,
+        color: t.color,
         isOther: false,
         redFlagCount: 0,
         clickable: false,
@@ -229,243 +212,191 @@ export default function SunburstChart({ ministries, year }: Props) {
     });
   }
 
-  // ── Event handlers ────────────────────────────────────────────────
+  // ── Insight (plain-language takeaway) ──
+  const realSectors = sectors.filter((s) => !s.isOther);
+  const topSector = realSectors[0];
+  const top3Pct = realSectors.slice(0, 3).reduce((s, x) => s + x.percentage, 0);
+
+  // ── Handlers ──
   function handleSectorClick(sector: Sector) {
     if (!sector.clickable) return;
-    if (drill.level === 0) {
-      setDrill({ level: 1, ministryId: sector.id });
-    } else if (drill.level === 1) {
+    if (drill.level === 0) setDrill({ level: 1, ministryId: sector.id });
+    else if (drill.level === 1)
       setDrill({ level: 2, ministryId: drill.ministryId, deptId: sector.id });
-    }
   }
-
   function goBack() {
-    if (drill.level === 2) {
-      setDrill({ level: 1, ministryId: drill.ministryId });
-    } else if (drill.level === 1) {
-      setDrill({ level: 0 });
-    }
+    if (drill.level === 2) setDrill({ level: 1, ministryId: drill.ministryId });
+    else if (drill.level === 1) setDrill({ level: 0 });
     setHovered(null);
   }
 
-  // ── Active hover info ─────────────────────────────────────────────
   const activeSector = hovered ? sectors.find((s) => s.id === hovered) : null;
-
-  // Center display values
   const centerDisplayAmount = activeSector?.budget ?? centerAmount;
-  const centerDisplayPct = activeSector?.percentage;
+  const centerParts = bahtWithExact(centerDisplayAmount);
+  const [centerNum, ...centerUnit] = centerParts.short.split(" ");
 
-  // Breadcrumb parts
+  // Breadcrumb
   const ministry1 =
     drill.level >= 1
       ? ministries.find((m) => m.id === (drill as { ministryId: string }).ministryId)
       : null;
   const dept1 =
     drill.level === 2
-      ? ministry1?.departments.find(
-          (d) => d.id === (drill as { deptId: string }).deptId
-        )
+      ? ministry1?.departments.find((d) => d.id === (drill as { deptId: string }).deptId)
       : null;
+  const crumbs = ["ทุกกระทรวง", ministry1?.name, dept1?.name].filter(Boolean) as string[];
 
-  // ── Render ────────────────────────────────────────────────────────
   return (
     <div className="flex flex-col gap-4">
-      {/* Breadcrumb navigation */}
+      {/* Back + breadcrumb */}
       {drill.level > 0 && (
         <div className="flex items-center gap-2 text-sm flex-wrap">
           <button
             onClick={goBack}
-            className="inline-flex items-center gap-1 text-[#7F77DD] hover:underline"
+            className="inline-flex items-center gap-1 text-[#7F77DD] hover:underline cursor-pointer font-medium"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-            กลับ
+            <ChevronLeft size={15} />
+            ย้อนกลับ
           </button>
-          {[
-            "ทุกกระทรวง",
-            ministry1?.name,
-            dept1?.name,
-          ]
-            .filter(Boolean)
-            .map((label, i, arr) => (
-              <span key={i} className="flex items-center gap-2">
-                {i > 0 && (
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    className="text-gray-300"
-                  >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                )}
-                <span
-                  className={
-                    i === arr.length - 1
-                      ? "font-semibold text-gray-800 dark:text-gray-100"
-                      : "text-gray-500 dark:text-gray-400"
-                  }
-                >
-                  {label}
-                </span>
+          <span className="text-gray-300 dark:text-gray-600">|</span>
+          {crumbs.map((label, i) => (
+            <span key={i} className="flex items-center gap-2">
+              {i > 0 && <ChevronRight size={13} className="text-gray-300 dark:text-gray-600" />}
+              <span
+                className={
+                  i === crumbs.length - 1
+                    ? "font-semibold text-gray-800 dark:text-gray-100"
+                    : "text-gray-500 dark:text-gray-400"
+                }
+              >
+                {label}
               </span>
-            ))}
-          {drill.level === 2 && (
-            <span className="ml-1 text-xs bg-[#7F77DD]/10 text-[#7F77DD] px-2 py-0.5 rounded-full font-medium">
-              ประเภทค่าใช้จ่าย
             </span>
-          )}
+          ))}
         </div>
       )}
 
-      <div className="flex flex-col lg:flex-row items-start gap-6">
-        {/* ── SVG Donut Chart ───────────────────────────────────────── */}
+      {/* Plain-language insight — helps the public read the chart at a glance */}
+      {topSector && drill.level < 2 && (
+        <div className="flex items-start gap-2.5 bg-[#7F77DD]/5 dark:bg-[#7F77DD]/10 border border-[#7F77DD]/20 rounded-xl px-4 py-3">
+          <Lightbulb size={17} className="text-[#7F77DD] shrink-0 mt-0.5" />
+          <p className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed">
+            {drill.level === 0 ? "กระทรวง" : "หน่วยงาน"}ที่ได้งบมากที่สุดคือ{" "}
+            <strong className="text-gray-900 dark:text-white">{topSector.name}</strong>{" "}
+            ได้ <strong className="text-[#7F77DD]">{bahtWithExact(topSector.budget).short}</strong>{" "}
+            ({formatPct(topSector.percentage)})
+            {realSectors.length >= 3 && (
+              <>
+                {" "}· 3 อันดับแรกรวมกัน{" "}
+                <strong className="text-gray-900 dark:text-white">{formatPct(top3Pct)}</strong>{" "}
+                ของงบทั้งหมด
+              </>
+            )}
+          </p>
+        </div>
+      )}
+
+      <div className="flex flex-col lg:flex-row items-start gap-8">
+        {/* ── Donut ── */}
         <div className="relative shrink-0 mx-auto lg:mx-0">
           <svg
             width={svgSize}
             height={svgSize}
             viewBox={`0 0 ${svgSize} ${svgSize}`}
-            className="max-w-full"
-            aria-label={`Sunburst chart — ปีงบประมาณ ${year}`}
+            className="max-w-full h-auto"
+            style={{ width: "min(400px, 80vw)" }}
+            aria-label={`สัดส่วนงบประมาณ ปีงบประมาณ ${year}`}
           >
             {sectors.map((s) => {
               const path = arcPath(cx, cy, outerR, innerR, s.startAngle, s.endAngle);
               const isHov = hovered === s.id;
               const span = s.endAngle - s.startAngle;
               const midAngle = (s.startAngle + s.endAngle) / 2;
-              const labelR = (outerR + innerR) / 2;
-              const lp = polarToCartesian(cx, cy, labelR, midAngle);
-
+              const lp = polarToCartesian(cx, cy, (outerR + innerR) / 2, midAngle);
               return (
                 <g
                   key={s.id}
                   style={{
-                    transform: isHov && s.clickable ? "scale(1.025)" : "none",
+                    transform: isHov && s.clickable ? "scale(1.03)" : "none",
                     transformOrigin: `${cx}px ${cy}px`,
                     transition: "transform 0.12s ease-out",
                   }}
                 >
-                  <title>{`${s.name}: ${formatBudget(s.budget)} (${s.percentage.toFixed(1)}%)`}</title>
+                  <title>{`${s.name}: ${bahtWithExact(s.budget).short} (${formatPct(s.percentage)})`}</title>
                   <path
                     d={path}
                     fill={s.color}
-                    opacity={hovered && !isHov ? 0.55 : 1}
+                    opacity={hovered && !isHov ? 0.5 : 1}
                     stroke="white"
-                    strokeWidth={1.5}
+                    strokeWidth={2}
                     className={s.clickable ? "cursor-pointer" : "cursor-default"}
                     onMouseEnter={() => setHovered(s.id)}
                     onMouseLeave={() => setHovered(null)}
                     onClick={() => handleSectorClick(s)}
-                    style={{ transition: "opacity 0.1s" }}
+                    style={{ transition: "opacity 0.12s" }}
                   />
-                  {/* Percentage label on arc for slices > 14° */}
-                  {span > 14 && (
+                  {/* Direct % label only on large slices (≥ ~5%) to reduce clutter */}
+                  {span > 18 && (
                     <text
                       x={lp.x}
                       y={lp.y}
                       textAnchor="middle"
                       dominantBaseline="middle"
-                      fontSize={span > 30 ? "11" : "9"}
+                      fontSize={span > 40 ? "13" : "11"}
                       fill="white"
                       fontWeight="700"
                       className="pointer-events-none select-none"
                     >
-                      {s.percentage.toFixed(1)}%
+                      {s.percentage.toFixed(0)}%
                     </text>
                   )}
                 </g>
               );
             })}
 
-            {/* ── Center display ───────────────────────────────────── */}
-            <text
-              x={cx}
-              y={cy - 26}
-              textAnchor="middle"
-              fontSize="9"
-              fill="#9CA3AF"
-              className="select-none"
-            >
+            {/* Center: total (or hovered slice) */}
+            <text x={cx} y={cy - 24} textAnchor="middle" fontSize="11" fill="#9CA3AF" className="select-none">
               {activeSector
-                ? activeSector.name.slice(0, 20)
+                ? activeSector.name.length > 16
+                  ? activeSector.name.slice(0, 15) + "…"
+                  : activeSector.name
+                : centerTitle.length > 16
+                ? centerTitle.slice(0, 15) + "…"
                 : centerTitle}
             </text>
             <text
               x={cx}
-              y={cy - 6}
+              y={cy + 4}
               textAnchor="middle"
-              fontSize="17"
-              fontWeight="700"
+              fontSize="30"
+              fontWeight="800"
               fill="#111827"
               className="select-none dark:fill-white"
             >
-              {formatBudget(centerDisplayAmount).split(" ")[0]}
+              {centerNum}
             </text>
-            <text
-              x={cx}
-              y={cy + 14}
-              textAnchor="middle"
-              fontSize="11"
-              fill="#6B7280"
-              className="select-none"
-            >
-              {formatBudget(centerDisplayAmount).split(" ").slice(1).join(" ")}
+            <text x={cx} y={cy + 26} textAnchor="middle" fontSize="13" fill="#6B7280" className="select-none">
+              {centerUnit.join(" ")}
             </text>
-            {centerDisplayPct !== undefined ? (
-              <text
-                x={cx}
-                y={cy + 32}
-                textAnchor="middle"
-                fontSize="10"
-                fill="#7F77DD"
-                fontWeight="600"
-                className="select-none"
-              >
-                {centerDisplayPct.toFixed(1)}% ของทั้งหมด
-              </text>
-            ) : (
-              <text
-                x={cx}
-                y={cy + 32}
-                textAnchor="middle"
-                fontSize="9"
-                fill="#9CA3AF"
-                className="select-none"
-              >
-                {drill.level === 0
-                  ? `${ministries.length} กระทรวง`
-                  : drill.level === 1
-                  ? `${sectors.length} หน่วยงาน`
-                  : `${sectors.length} ประเภท`}
-              </text>
-            )}
+            <text x={cx} y={cy + 46} textAnchor="middle" fontSize="11" fill="#7F77DD" fontWeight="600" className="select-none">
+              {activeSector
+                ? `${formatPct(activeSector.percentage)} ของทั้งหมด`
+                : `${realSectors.length}${sectors.length > realSectors.length ? "+" : ""} ${unitWord}`}
+            </text>
           </svg>
         </div>
 
-        {/* ── Legend ────────────────────────────────────────────────── */}
-        <div className="flex-1 min-w-0">
-          <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-3">
-            {legendLabel}
-          </p>
+        {/* ── Ranked legend (no bars, full names, real amounts) ── */}
+        <div className="flex-1 min-w-0 w-full">
+          <div className="flex items-baseline justify-between gap-2 mb-2">
+            <p className="text-sm font-bold text-gray-900 dark:text-white">{legendLabel}</p>
+            <p className="text-xs text-gray-400">งบ · สัดส่วน</p>
+          </div>
 
-          <div className="space-y-0.5 max-h-80 overflow-y-auto pr-1">
-            {sectors.map((s) => {
+          <div className="divide-y divide-gray-100 dark:divide-gray-800 max-h-[420px] overflow-y-auto -mr-1 pr-1">
+            {sectors.map((s, i) => {
               const isHov = hovered === s.id;
+              const amount = bahtWithExact(s.budget);
               return (
                 <button
                   key={s.id}
@@ -473,76 +404,53 @@ export default function SunburstChart({ ministries, year }: Props) {
                   onMouseEnter={() => setHovered(s.id)}
                   onMouseLeave={() => setHovered(null)}
                   disabled={!s.clickable}
-                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-all ${
-                    isHov
-                      ? "bg-gray-100 dark:bg-gray-700/60"
-                      : s.isOther
-                      ? "opacity-70"
-                      : "hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                  title={`${s.name} — ${amount.full} (${formatPct(s.percentage)})`}
+                  className={`w-full flex items-center gap-3 px-2 py-2.5 rounded-lg text-left transition-colors ${
+                    isHov ? "bg-gray-100 dark:bg-gray-800" : "hover:bg-gray-50 dark:hover:bg-gray-800/50"
                   } ${s.clickable ? "cursor-pointer" : "cursor-default"}`}
                 >
-                  {/* Color swatch */}
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: s.color }}
-                  />
-
-                  {/* Name */}
-                  <span className="text-xs text-gray-700 dark:text-gray-200 flex-1 min-w-0 truncate">
-                    {s.isOther
-                      ? s.name
-                      : s.name.replace("กระทรวง", "กต.")}
+                  {/* Rank */}
+                  <span className="text-sm font-semibold text-gray-400 dark:text-gray-500 tabular-nums w-5 text-right shrink-0">
+                    {s.isOther ? "" : i + 1}
                   </span>
-
-                  {/* Red flag badge */}
-                  {s.redFlagCount > 0 && (
-                    <span className="text-xs text-red-400 shrink-0">
-                      🚩{s.redFlagCount}
+                  {/* Colour dot */}
+                  <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
+                  {/* Full name (no abbreviation, wraps) */}
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm text-gray-800 dark:text-gray-100 leading-snug">
+                      {s.name}
                     </span>
-                  )}
-
-                  {/* Proportion bar */}
-                  <div className="w-16 bg-gray-100 dark:bg-gray-700 rounded-full h-1 shrink-0">
-                    <div
-                      className="h-1 rounded-full"
-                      style={{
-                        width: `${Math.max(s.percentage, 1)}%`,
-                        maxWidth: "100%",
-                        backgroundColor: s.color,
-                      }}
-                    />
-                  </div>
-
-                  {/* Percentage */}
-                  <span className="text-xs tabular-nums text-gray-400 w-10 text-right shrink-0">
-                    {s.percentage.toFixed(1)}%
+                    {s.redFlagCount > 0 && (
+                      <span className="inline-flex items-center gap-1 text-xs text-red-500 mt-0.5">
+                        <Flag size={11} />
+                        {s.redFlagCount.toLocaleString()} โครงการติดธงแดง
+                      </span>
+                    )}
                   </span>
-
-                  {/* Drill indicator */}
-                  {s.clickable && (
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      className="text-gray-300 dark:text-gray-600 shrink-0"
-                    >
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
+                  {/* Amount + percentage */}
+                  <span className="text-right shrink-0">
+                    <span className="block text-sm font-bold text-gray-900 dark:text-white tabular-nums">
+                      {amount.short}
+                    </span>
+                    <span className="block text-xs text-gray-400 tabular-nums">
+                      {formatPct(s.percentage)}
+                    </span>
+                  </span>
+                  {/* Drill chevron */}
+                  {s.clickable ? (
+                    <ChevronRight size={16} className="text-gray-300 dark:text-gray-600 shrink-0" />
+                  ) : (
+                    <span className="w-4 shrink-0" />
                   )}
                 </button>
               );
             })}
           </div>
 
-          {/* Footer hint */}
           <p className="text-xs text-gray-400 dark:text-gray-500 mt-3">
             {drill.level < 2
-              ? "คลิกที่แผนภูมิหรือรายการเพื่อดูรายละเอียด"
-              : "ระดับสุดท้าย: ประเภทค่าใช้จ่าย"}
+              ? "คลิกที่วงแหวนหรือรายชื่อเพื่อเจาะดูหน่วยงานในสังกัด"
+              : "นี่คือระดับล่างสุด — แบ่งตามประเภทค่าใช้จ่าย"}
           </p>
         </div>
       </div>
