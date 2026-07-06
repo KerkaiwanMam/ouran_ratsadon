@@ -4,6 +4,7 @@ import { useState } from "react";
 import useSWR from "swr";
 import Link from "next/link";
 import { ArrowLeft, TrendingUp, AlertTriangle, FolderOpen } from "lucide-react";
+import { formatBahtThai } from "@/lib/format";
 
 interface SavedSearch {
   id: string;
@@ -69,7 +70,7 @@ function CompareColumn({ search }: { search: SavedSearch }) {
             <div className="px-4 py-3">
               <p className="text-xs text-gray-400">งบรวม</p>
               <p className="text-xl font-bold text-[#7F77DD]">
-                ฿{(data.totalAmount / 1e9).toFixed(1)}B
+                {formatBahtThai(data.totalAmount)}
               </p>
             </div>
           </div>
@@ -105,7 +106,7 @@ function CompareColumn({ search }: { search: SavedSearch }) {
                     {item.name}
                   </Link>
                   <span className="text-xs font-mono text-gray-500 shrink-0">
-                    ฿{(item.amount / 1e9).toFixed(1)}B
+                    {formatBahtThai(item.amount)}
                   </span>
                 </div>
               ))}

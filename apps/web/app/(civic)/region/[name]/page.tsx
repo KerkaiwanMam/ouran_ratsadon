@@ -79,9 +79,13 @@ export default async function RegionPage({ params, searchParams }: PageProps) {
       </div>
 
       {/* Province grid */}
-      <h2 className="text-sm font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-3">
-        จังหวัดในภูมิภาค ({region.provinces.length})
-      </h2>
+      <div className="flex items-center gap-2.5 mb-3">
+        <span className="w-1 h-5 rounded-full bg-[#7F77DD]" aria-hidden="true" />
+        <h2 className="text-base font-bold text-gray-900 dark:text-white">
+          จังหวัดในภูมิภาค ({region.provinces.length})
+        </h2>
+        <span className="text-xs text-gray-400">กดจังหวัดเพื่อดูโครงการและสัดส่วนงบ</span>
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {rows.map((pd, i) => {
           const share = regionBudget > 0 ? (pd.budget / regionBudget) * 100 : 0;

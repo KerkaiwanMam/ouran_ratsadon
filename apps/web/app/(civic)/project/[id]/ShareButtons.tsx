@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatBahtThai } from "@/lib/format";
 
 interface ShareButtonsProps {
   projectId: string;
@@ -46,7 +47,7 @@ export default function ShareButtons({ projectId, projectName, amount, changePct
     }
   }
 
-  const tweetText = `โครงการ: ${projectName} วงเงิน ฿${(amount / 1e9).toFixed(2)}B (${changePct > 0 ? "+" : ""}${changePct.toFixed(0)}%) #งบประมาณไทย`;
+  const tweetText = `โครงการ: ${projectName} วงเงิน ${formatBahtThai(amount)} (${changePct > 0 ? "+" : ""}${changePct.toFixed(0)}%) #งบประมาณไทย`;
   const tweetHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweetText)}&url=${encodeURIComponent(pageUrl)}`;
 
   return (

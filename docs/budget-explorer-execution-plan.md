@@ -87,7 +87,21 @@ Brief ต้นฉบับเขียนขึ้นสำหรับ **budge
 - ✅ **F-04 starter รันได้จริง** — `python run.py benford --year 2568` อ่าน `budget-2568.csv` → คำนวณ Benford (first-digit + Chi-square + MAD/conformity) + normalized entropy รายกระทรวง → เขียน `apps/web/data/analysis-2568.json` (32 กระทรวง, ทุก record มี `_provenance`)
 - ✅ **Provenance guard บังคับ** — `publish()` ปฏิเสธการเขียนถ้า record ใดขาด provenance (ตรง plan 4.2)
 - ✅ **Ingest gate** — `datastore_search()` ไม่มี `DATA_GO_TH_API_KEY` → error ชัดเจน ชี้ทางแก้ (ไม่ fake data); ยืนยันแล้วว่า**ใช้งานได้จริง**กับ `egpwinner` (500k records, เขียนลง `raw/` ถูกต้อง) — ดูส่วนที่ 0.4
-- 🟡 **ยังไม่ commit** + `analysis-*.json` ที่สร้างเป็น artifact พิสูจน์ contract — Track B ยังไม่มีตัวอ่าน (งาน F-04 UI, Sprint 2)
+- ✅ commit แล้ว (`1223d88`) — `analysis-*.json` ที่สร้างเป็น artifact พิสูจน์ contract; Track B ยังไม่มีตัวอ่าน (งาน F-04 UI, Sprint 2)
+
+### 0.6 Follow-ups จาก code review (บันทึก 2026-07-05)
+
+**1. Regression tests คุมบั๊ก backfill — ✅ ทำแล้ว**
+บั๊ก FY2569 (YoY = 0 ทั้งไฟล์ → ธง "เพิ่มผิดปกติ" หายเงียบ) ตอนนี้มี test คุม 2 ชั้น รันด้วย `npm test` (ใน `apps/web`, ใช้ node test runner ในตัว — ไม่มี dependency เพิ่ม):
+- `apps/web/tests/data-invariants.test.mjs` — สำหรับทุกปีงบที่มีไฟล์ปีก่อนหน้าอยู่ด้วย: บังคับว่าต้องมีโครงการ `previous_amount > 0` เกิน 100 รายการ และมีธง `unusual_increase` อย่างน้อย 1 — ถ้า data release ใหม่ทำ matching พังจะ fail ทันที
+- `apps/web/tests/thai-provinces.test.mjs` — unit test ตัวสกัดจังหวัด (prefix collision นคร*/สมุทร*, ไม่มี false positive เมื่อไม่มีคำ "จังหวัด")
+ฝั่ง pipeline: `pipeline/tests/test_statistics.py` (16 golden tests ตาม plan 4.2 — Benford expected freq, MAD conformity, entropy, Z/IQR) รันด้วย `py -3 -m unittest discover -s tests` — **ยังไม่มี CI**; ขั้นต่อไปคือ GitHub Actions รัน `npm test` + unittest ทุก push
+
+**2. `egpwinner` TIN ถูก mask → กระทบ F-10 ตรงๆ — ⚠️ ตัดสินใจแนวทางแล้ว รอ implement**
+แผนเดิมของ brief ใช้ `winner_tin` เป็น key เชื่อมเครือข่ายผู้รับเหมา — ใช้ไม่ได้ (API mask เป็น "xxxx" ทุกแถว) **แนวทางที่เลือก:** ใช้**ชื่อผู้ชนะแบบ normalize** (ตัดคำนำหน้านิติบุคคล หจก./บจก./บมจ., collapse whitespace — ต่อยอด `clean/entity_matching.py::normalize_agency_name`) เป็น entity key แทน โดยมีเงื่อนไขบังคับตาม guardrails 4.1: (ก) UI ต้องติดป้าย "จับคู่ด้วยชื่อ อาจคลาดเคลื่อน" ทุกจุดที่แสดงเครือข่าย (ข) คู่ที่ confidence ต่ำไม่แสดง (ค) อัปเกรดเป็นข้อมูลจดทะเบียน DBD (ที่อยู่/กรรมการ) เมื่อหาแหล่งได้ — บันทึกไว้เพื่อไม่ให้ F-10 เริ่มด้วยสมมติฐานผิดใน Sprint 3
+
+**3. ลำดับงานเพี้ยนจากแผน: F-04 (Sprint 2) เริ่มก่อน Sprint 1 — 🟡 รับทราบ + ปรับแผน**
+F-04 starter ถูกสร้างก่อนเพื่อ**พิสูจน์ integration contract** (Track A → `apps/web/data/` → Track B) ว่าใช้ได้จริงตั้งแต่วันแรก — เป็น de-risking ที่คุ้ม แต่**milestone ถัดไปยังคงเป็น Sprint 1 ตามเดิม**: F-02 (methodology + แจ้งข้อผิดพลาด — สำคัญสุดเพราะเป็นรากความน่าเชื่อถือที่ทุก feature วิเคราะห์ต้องลิงก์ไป), F-01 ส่วนที่เหลือ (Top Movers + CPI real/nominal), F-03 ส่วนที่เหลือ (data dictionary + หน้า API docs สาธารณะ), F-13 — **ห้ามเดินหน้า F-04 UI (Sprint 2) ก่อน F-02 เสร็จ** เพราะกราฟ Benford ที่ไม่มีหน้า methodology รองรับขัดหลัก "คัดกรอง ไม่ใช่ตัดสิน"
 
 ---
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, X, Check } from "lucide-react";
 import type { MinistryListItem, BudgetType } from "@/types/civic";
+import { formatBahtThaiCompact } from "@/lib/format";
 
 interface FilterState {
   ministries: string[];
@@ -163,7 +164,7 @@ export default function FilterPanel({ ministryList, filters, onChange }: Props) 
           {ministryList.map((m) => (
             <CheckItem
               key={m.id}
-              label={`${m.name.replace("กระทรวง", "กต.")} (${(m.budget / 1e9).toFixed(0)}B)`}
+              label={`${m.name.replace("กระทรวง", "กต.")} (${formatBahtThaiCompact(m.budget)})`}
               checked={filters.ministries.includes(m.id)}
               onChange={() => toggleMinistry(m.id)}
             />

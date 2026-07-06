@@ -49,7 +49,7 @@ export function formatBudget(amount: number): string {
     return `฿${(amount / 1_000_000_000).toFixed(1)} พันล้าน`;
   }
   if (amount >= 1_000_000) {
-    return `฿${(amount / 1_000_000).toFixed(1)} ล้าน`;
+    return `฿${Math.round(amount / 1_000_000).toLocaleString("th-TH")} ล้าน`;
   }
   return formatCurrency(amount);
 }

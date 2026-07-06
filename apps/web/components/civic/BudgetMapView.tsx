@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Flag, ChevronRight, Search, MapPin } from "lucide-react";
+import { Flag, ChevronRight, Search, MapPin, Info, Trophy, Map as MapIcon } from "lucide-react";
 import type { ProvinceData } from "@/lib/civic-cache";
 // Single source of truth for the 77-province → region grouping (also used by
 // the province extractor that builds the ProvinceData passed in here).
@@ -77,15 +77,20 @@ export default function BudgetMapView({ provinces, year }: Props) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Header — prominent title (req: "เน้นหัวข้อให้เด่น อ่านง่าย") */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h3 className="text-base font-semibold text-gray-800 dark:text-gray-100">
-            การกระจายงบประมาณรายจังหวัด · ปีงบประมาณ {year}
-          </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            งบที่ระบุพื้นที่ได้ {formatBahtThai(totalMapped)} — คลิกภูมิภาคเพื่อดูทุกจังหวัด
-          </p>
+        <div className="flex items-start gap-3">
+          <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-[#7F77DD]/10 text-[#7F77DD] shrink-0">
+            <MapIcon size={20} />
+          </span>
+          <div>
+            <h3 className="text-xl font-bold text-gray-900 dark:text-white leading-tight">
+              งบประมาณรายจังหวัด
+            </h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+              ปีงบประมาณ {year} · งบที่ระบุพื้นที่ได้ {formatBahtThai(totalMapped)}
+            </p>
+          </div>
         </div>
 
         {/* Province search */}
@@ -145,6 +150,16 @@ export default function BudgetMapView({ provinces, year }: Props) {
         </div>
       )}
 
+      {/* Beginner explainer — plain-Thai orientation for first-time visitors */}
+      <div className="flex items-start gap-2.5 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 rounded-xl px-4 py-3 text-sm">
+        <Info size={16} className="text-blue-500 shrink-0 mt-0.5" />
+        <p className="text-blue-900 dark:text-blue-200 leading-relaxed">
+          หน้านี้ตอบคำถาม <strong>&quot;เงินภาษีไปลงที่จังหวัดไหนบ้าง&quot;</strong> —
+          ระบบอ่านชื่อจังหวัดจากรายละเอียดของแต่ละโครงการ กดที่ภูมิภาคหรือชื่อจังหวัด
+          เพื่อไล่ดูลึกลงไปได้ถึงระดับโครงการ
+        </p>
+      </div>
+
       {/* Unspecified transparency banner */}
       {unspecified && (
         <div className="flex items-center justify-between bg-amber-50 dark:bg-amber-950/30 rounded-xl px-4 py-3 border border-amber-200 dark:border-amber-900/50">
@@ -162,9 +177,13 @@ export default function BudgetMapView({ provinces, year }: Props) {
 
       {/* Region cards — each navigates to its region page */}
       <div>
-        <h4 className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-3">
-          ตามภูมิภาค
-        </h4>
+        <div className="flex items-center gap-2.5 mb-3">
+          <span className="w-1 h-5 rounded-full bg-[#7F77DD]" aria-hidden="true" />
+          <h4 className="text-base font-bold text-gray-900 dark:text-white">
+            ดูตามภูมิภาค
+          </h4>
+          <span className="text-xs text-gray-400">กดการ์ดเพื่อดูทุกจังหวัดในภูมิภาค</span>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {regionStats.map((region) => {
             const pct = totalMapped > 0 ? (region.budget / totalMapped) * 100 : 0;
@@ -228,10 +247,16 @@ export default function BudgetMapView({ provinces, year }: Props) {
 
       {/* Top 10 provinces */}
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800">
-          <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-200">
-            Top 10 จังหวัดที่ได้รับงบสูงสุด
-          </h4>
+        <div className="px-4 py-3.5 border-b border-gray-100 dark:border-gray-800 flex items-center gap-2.5">
+          <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 shrink-0">
+            <Trophy size={16} />
+          </span>
+          <div>
+            <h4 className="text-base font-bold text-gray-900 dark:text-white leading-tight">
+              10 จังหวัดที่ได้รับงบสูงสุด
+            </h4>
+            <p className="text-xs text-gray-400">% คือสัดส่วนจากงบทั้งหมดที่ระบุพื้นที่ได้ · กดชื่อจังหวัดเพื่อดูรายละเอียด</p>
+          </div>
         </div>
         <div className="divide-y divide-gray-100 dark:divide-gray-800">
           {rankedProvinces.slice(0, 10).map((pd, i) => {

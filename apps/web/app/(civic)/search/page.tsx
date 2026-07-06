@@ -10,6 +10,7 @@ import RedFlagBadge from "@/components/civic/RedFlagBadge";
 import StatStrip from "@/components/civic/StatStrip";
 import KeywordCloud from "@/components/shared/KeywordCloud";
 import type { SearchResult, MinistryListItem, BudgetType } from "@/types/civic";
+import { formatBahtThai } from "@/lib/format";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
@@ -491,7 +492,7 @@ function SearchPageContent() {
                     },
                     {
                       label: "วงเงินรวม",
-                      value: `฿${(results.stats.totalAmount / 1e9).toFixed(1)}B`,
+                      value: formatBahtThai(results.stats.totalAmount),
                       highlight: true,
                     },
                     {
@@ -563,7 +564,7 @@ function SearchPageContent() {
                           {c.percentage}%
                         </span>
                         <span className="text-gray-400">
-                          (฿{(c.amount / 1e9).toFixed(2)}B)
+                          ({formatBahtThai(c.amount)})
                         </span>
                       </span>
                     ))}
@@ -669,7 +670,7 @@ function SearchPageContent() {
                           <p className="text-gray-400">{proj.departmentName}</p>
                         </td>
                         <td className="px-4 py-3 text-right font-mono tabular-nums">
-                          ฿{(proj.amount / 1e9).toFixed(2)}B
+                          {formatBahtThai(proj.amount)}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <span

@@ -107,7 +107,7 @@ function buildWhyStats(latestYear: string, totalBudget: number) {
       desc: "Cash Flow Management คือสาเหตุอันดับ 1 ที่ทำให้ SME ปิดกิจการ",
     },
     {
-      stat: totalBudget > 0 ? `฿${(totalBudget / 1e12).toFixed(2)}T` : "฿3.75T",
+      stat: totalBudget > 0 ? `฿${(totalBudget / 1e12).toFixed(2)} ล้านล้าน` : "฿3.75 ล้านล้าน",
       label: `งบประมาณ ${latestYear}`,
       desc: "ข้อมูลสาธารณะที่มีอยู่แต่ขาดเครื่องมือวิเคราะห์ที่เข้าถึงได้",
     },

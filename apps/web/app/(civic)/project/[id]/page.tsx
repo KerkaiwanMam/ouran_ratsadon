@@ -11,13 +11,16 @@ import RedFlagBadge from "@/components/civic/RedFlagBadge";
 import RatingWidget from "@/components/civic/RatingWidget";
 import CommentThread from "@/components/civic/CommentThread";
 import ProjectHistoryChart from "./ProjectHistoryChart";
+import ItemDetailTable from "./ItemDetailTable";
 import ShareButtons from "./ShareButtons";
-import { ChevronRight, Share2, Download, ExternalLink } from "lucide-react";
+import { ChevronRight, Share2, Download, ExternalLink, MapPin, Layers } from "lucide-react";
 import { getOptionalAuthFromCookies } from "@/lib/auth-helpers";
+import { formatBahtThai, formatPct } from "@/lib/format";
+import { primaryProvince, THAI_REGIONS } from "@/lib/thai-provinces";
 
 interface PageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ year?: string }>;
+  searchParams: Promise<{ year?: string; province?: string }>;
 }
 
 export async function generateMetadata({ params, searchParams }: PageProps) {
@@ -49,7 +52,7 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
   // Next.js 15+ may pass the path segment still percent-encoded; decodeURIComponent
   // is idempotent when the string is already decoded (Thai chars are left unchanged).
   const id = decodeURIComponent(rawId);
-  const { year } = await searchParams;
+  const { year, province } = await searchParams;
   const latestYear = getAvailableYears().at(-1) ?? "2568";
   const resolvedYear = year ?? latestYear;
 
@@ -81,20 +84,67 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
   );
   const availableYears = getAvailableYears();
 
+  // ── Province-scoped mode ────────────────────────────────────────────────
+  // When arriving from a province page (?province=X), focus the item breakdown
+  // on that province's portion of the project, with a button back to the full
+  // (all-provinces) view. Only activates when the project actually has items
+  // there, so a stale/invalid param degrades gracefully to the full view.
+  const requestedProvince = province ? decodeURIComponent(province) : null;
+  const projectItems = project.items ?? [];
+  const scopedItems = requestedProvince
+    ? projectItems.filter((it) => primaryProvince(it.name) === requestedProvince)
+    : [];
+  const provinceScope = scopedItems.length > 0 ? requestedProvince : null;
+  const scopedTotal = scopedItems.reduce((s, it) => s + it.amount, 0);
+  const allItemsTotal = projectItems.reduce((s, it) => s + it.amount, 0);
+  const scopeRegion = provinceScope
+    ? THAI_REGIONS.find((r) => r.provinces.includes(provinceScope))
+    : null;
+  const fullProjectHref = `/project/${encodeURIComponent(id)}?year=${resolvedYear}`;
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-6">
-      {/* Breadcrumb */}
+      {/* Breadcrumb — province-aware when arriving from a province page */}
       <nav className="flex items-center gap-1 text-sm text-gray-500 mb-4 flex-wrap">
         <Link href="/explore" className="hover:text-[#7F77DD] transition-colors">
           ภาพรวม
         </Link>
         <ChevronRight size={14} />
-        <Link
-          href={`/explore?year=${resolvedYear}`}
-          className="hover:text-[#7F77DD] transition-colors"
-        >
-          {ministry.name}
-        </Link>
+        {provinceScope ? (
+          <>
+            <Link
+              href={`/explore?year=${resolvedYear}`}
+              className="hover:text-[#7F77DD] transition-colors"
+            >
+              งบประมาณรายจังหวัด
+            </Link>
+            {scopeRegion && (
+              <>
+                <ChevronRight size={14} />
+                <Link
+                  href={`/region/${encodeURIComponent(scopeRegion.name)}?year=${resolvedYear}`}
+                  className="hover:text-[#7F77DD] transition-colors"
+                >
+                  {scopeRegion.name}
+                </Link>
+              </>
+            )}
+            <ChevronRight size={14} />
+            <Link
+              href={`/province/${encodeURIComponent(provinceScope)}?year=${resolvedYear}`}
+              className="hover:text-[#7F77DD] transition-colors"
+            >
+              {provinceScope}
+            </Link>
+          </>
+        ) : (
+          <Link
+            href={`/explore?year=${resolvedYear}`}
+            className="hover:text-[#7F77DD] transition-colors"
+          >
+            {ministry.name}
+          </Link>
+        )}
         <ChevronRight size={14} />
         <span className="text-gray-900 dark:text-gray-100 font-medium line-clamp-1">
           {project.name}
@@ -104,6 +154,41 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6">
         {/* Main content */}
         <div className="space-y-5">
+          {/* Province-scope banner — states this is one province's portion and
+              offers a clear switch to the full (all-provinces) project view */}
+          {provinceScope && (
+            <div className="rounded-xl border border-[#7F77DD]/40 bg-[#7F77DD]/5 dark:bg-[#7F77DD]/10 p-4">
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="flex items-center justify-center w-10 h-10 rounded-lg bg-[#7F77DD]/15 text-[#7F77DD] shrink-0">
+                    <MapPin size={20} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-gray-900 dark:text-gray-100">
+                      กำลังดูเฉพาะส่วนของโครงการนี้ในจังหวัด{provinceScope}
+                    </p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 leading-relaxed">
+                      {scopeRegion ? `${scopeRegion.name} · ` : ""}
+                      งบที่ระบุจังหวัดนี้{" "}
+                      <strong className="text-[#7F77DD]">{formatBahtThai(scopedTotal)}</strong>
+                      {allItemsTotal > 0 &&
+                        ` (${formatPct((scopedTotal / allItemsTotal) * 100)} ของทั้งโครงการ)`}
+                      {" · "}
+                      {scopedItems.length} จาก {projectItems.length} รายการ
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href={fullProjectHref}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium rounded-lg px-4 py-2.5 bg-[#7F77DD] text-white hover:bg-[#6d64d4] transition-colors cursor-pointer shrink-0"
+                >
+                  <Layers size={16} />
+                  ดูรายละเอียดทั้งโครงการ
+                </Link>
+              </div>
+            </div>
+          )}
+
           {/* Header */}
           <div>
             <div className="flex flex-wrap gap-2 mb-2">
@@ -138,7 +223,7 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
                   flag.rule === "unusual_increase" ? "งบปีก่อน" : null;
                 const refValue =
                   ctx?.previous_avg_5yr && ctx.previous_avg_5yr > 0
-                    ? `฿${(ctx.previous_avg_5yr / 1e6).toFixed(1)}M`
+                    ? formatBahtThai(ctx.previous_avg_5yr)
                     : null;
                 return (
                   <div
@@ -261,91 +346,20 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
             </dl>
           </div>
 
-          {/* Line item details (ITEM_DESCRIPTION / "ชื่อรายการ" from source PDF) */}
-          {project.items && project.items.length > 0 && (() => {
-            const itemsTotal = project.items.reduce((s, it) => s + it.amount, 0);
-            return (
-              <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
-                <div className="px-4 py-3 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-                  <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                    รายละเอียดรายการ
-                    <span className="ml-2 font-normal text-gray-400 dark:text-gray-500">
-                      {project.items.length} รายการ
-                    </span>
-                  </h2>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm border-collapse">
-                    <thead>
-                      <tr className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                        <th
-                          scope="col"
-                          className="w-14 px-4 py-2.5 text-center font-semibold bg-gray-50 dark:bg-gray-800 border-b border-r border-gray-200 dark:border-gray-700"
-                        >
-                          ลำดับ
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-4 py-2.5 text-left font-semibold bg-gray-50 dark:bg-gray-800 border-b border-r border-gray-200 dark:border-gray-700"
-                        >
-                          รายการ
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-4 py-2.5 text-right font-semibold bg-gray-50 dark:bg-gray-800 border-b border-r border-gray-200 dark:border-gray-700 whitespace-nowrap"
-                        >
-                          จำนวนเงิน (บาท)
-                        </th>
-                        <th
-                          scope="col"
-                          className="w-20 px-4 py-2.5 text-right font-semibold bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 whitespace-nowrap"
-                        >
-                          สัดส่วน
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                      {project.items.map((item, i) => (
-                        <tr
-                          key={i}
-                          className="even:bg-gray-50/60 dark:even:bg-gray-800/30 hover:bg-purple-50/60 dark:hover:bg-purple-900/10 transition-colors"
-                        >
-                          <td className="px-4 py-2.5 text-center font-mono tabular-nums text-gray-400 dark:text-gray-500 border-r border-gray-100 dark:border-gray-800">
-                            {i + 1}
-                          </td>
-                          <td className="px-4 py-2.5 text-gray-700 dark:text-gray-300 border-r border-gray-100 dark:border-gray-800">
-                            {item.name}
-                          </td>
-                          <td className="px-4 py-2.5 text-right font-mono tabular-nums font-medium text-gray-900 dark:text-gray-100 border-r border-gray-100 dark:border-gray-800 whitespace-nowrap">
-                            ฿{item.amount.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                            {((item.amount / itemsTotal) * 100).toFixed(2)}%
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="bg-gray-50 dark:bg-gray-800 font-semibold text-gray-900 dark:text-gray-100">
-                        <td
-                          colSpan={2}
-                          className="px-4 py-3 text-right border-t-2 border-r border-gray-200 dark:border-gray-700"
-                        >
-                          รวมทั้งหมด
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums border-t-2 border-r border-gray-200 dark:border-gray-700 whitespace-nowrap">
-                          ฿{itemsTotal.toLocaleString()}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums border-t-2 border-gray-200 dark:border-gray-700 whitespace-nowrap">
-                          100.00%
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              </div>
-            );
-          })()}
+          {/* Line item details (ITEM_DESCRIPTION / "ชื่อรายการ" from source PDF).
+              In province-scoped mode the table shows only that province's items;
+              otherwise the whole project. Sortable + analysis panel live in the
+              client component. */}
+          {projectItems.length > 0 && (
+            <ItemDetailTable
+              items={provinceScope ? scopedItems : projectItems}
+              provinceLabel={provinceScope}
+              region={scopeRegion?.name ?? null}
+              wholeProjectTotal={allItemsTotal}
+              totalItemCount={projectItems.length}
+              fullHref={fullProjectHref}
+            />
+          )}
 
           {/* Budget history chart — shows every fiscal year we actually have
               data for (currently 3: 2567-2569), not a fixed 5-year window */}
@@ -446,7 +460,7 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
                       {r.name}
                     </span>
                     <span className="text-xs text-gray-400 font-mono">
-                      ฿{(r.amount / 1e9).toFixed(2)}B
+                      {formatBahtThai(r.amount)}
                       {r.changePct >= 50 && (
                         <span className="ml-1 text-red-500">
                           (+{r.changePct.toFixed(0)}%)
