@@ -292,7 +292,7 @@ export default function LandingPage() {
                   return (
                     <Link
                       key={`${m.id}-${i}`}
-                      href={`/ministry/${m.id}?year=${latestYear}`}
+                      href={`/ministry/${encodeURIComponent(m.id)}?year=${latestYear}`}
                       aria-hidden={isClone}
                       tabIndex={isClone ? -1 : undefined}
                       className="w-[250px] shrink-0 surface-glass !bg-white/5 hover:!bg-white/10 !border-white/10 hover:!border-amber-400/40 rounded-xl p-3.5 backdrop-blur-sm transition-colors duration-200 group cursor-pointer"

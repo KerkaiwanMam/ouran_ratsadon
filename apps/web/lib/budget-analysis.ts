@@ -5,7 +5,7 @@
 //
 // Server-only (reads the in-memory civic cache). Memoized per year pair.
 
-import { getBudgetYear, computeMinistryWithDepts } from "@/lib/civic-cache";
+import { getBudgetYear, computeMinistryWithDepts, onYearInvalidated } from "@/lib/civic-cache";
 import type { BudgetTypeBreakdown } from "@/types/civic";
 
 export type BudgetTypeKey = keyof BudgetTypeBreakdown; // personnel|operating|investment|other
@@ -48,6 +48,17 @@ export interface Mover {
   share: number; // % of current grand total
 }
 
+export interface Movers {
+  /** Increases/decreases among entities present in BOTH years — real YoY. */
+  up: Mover[];
+  down: Mover[];
+  /** Entities present only this year / only last year. Reported as counts (not
+   *  mixed into up/down) because name-based matching can't tell a genuinely new
+   *  unit from a renamed one — surfacing them as huge movers would mislead. */
+  appearedCount: number;
+  disappearedCount: number;
+}
+
 export interface BudgetTypeAnalysis {
   currentYear: string;
   prevYear: string | null;
@@ -56,8 +67,8 @@ export interface BudgetTypeAnalysis {
   typeTotals: Record<BudgetTypeKey, TypeStat>;
   ministries: MinistryRow[];
   movers: {
-    ministry: { up: Mover[]; down: Mover[] };
-    department: { up: Mover[]; down: Mover[] };
+    ministry: Movers;
+    department: Movers;
   };
 }
 
@@ -82,6 +93,15 @@ interface EntityAgg {
   redFlagCount: number;
 }
 
+// Normalise a name for cross-year matching. Whitespace-only (collapse runs +
+// trim) so it can NEVER merge two genuinely different names — matching stays
+// conservative. Real source-spelling drift (e.g. "กรมขนส่งทางบก" vs
+// "กรมการขนส่งทางบก") is deliberately NOT bridged, and is instead reported via
+// the appeared/disappeared counts so we never show a wrong YoY comparison.
+function normKey(name: string): string {
+  return name.replace(/\s+/g, " ").trim();
+}
+
 /** Build per-ministry and per-department aggregates for one fiscal year. */
 function buildYear(year: string) {
   const data = getBudgetYear(year);
@@ -96,7 +116,7 @@ function buildYear(year: string) {
       for (const t of TYPES) mTypes[t] += d.budgetTypes[t];
       mFlags += d.redFlagCount;
       // Departments are keyed by ministry+dept name so YoY matches across years.
-      departments.set(`${m.name}|${d.name}`, {
+      departments.set(`${normKey(m.name)}|${normKey(d.name)}`, {
         id: d.id,
         name: d.name,
         ministryName: m.name,
@@ -106,7 +126,7 @@ function buildYear(year: string) {
         redFlagCount: d.redFlagCount,
       });
     }
-    ministries.set(m.name, {
+    ministries.set(normKey(m.name), {
       id: m.id,
       name: m.name,
       total: m.budget,
@@ -121,30 +141,41 @@ function toMovers(
   cur: Map<string, EntityAgg>,
   prev: Map<string, EntityAgg>,
   grandTotal: number
-): { up: Mover[]; down: Mover[] } {
-  const rows: Mover[] = [];
+): Movers {
+  // Real YoY movers use only entities matched across both years.
+  const matched: Mover[] = [];
+  let appearedCount = 0;
   for (const [key, c] of cur) {
     const p = prev.get(key);
-    const prevTotal = p?.total ?? 0;
-    rows.push({
+    if (!p || p.total <= 0) {
+      appearedCount++; // present only this year (or no prior baseline)
+      continue;
+    }
+    matched.push({
       id: c.id,
       name: c.name,
       ministryName: c.ministryName,
       ministryId: c.ministryId,
       current: c.total,
-      prev: prevTotal,
-      changeAmount: c.total - prevTotal,
-      changePct: pctChange(c.total, prevTotal),
+      prev: p.total,
+      changeAmount: c.total - p.total,
+      changePct: pctChange(c.total, p.total),
       share: grandTotal > 0 ? (c.total / grandTotal) * 100 : 0,
     });
   }
-  const byChange = [...rows].sort((a, b) => b.changeAmount - a.changeAmount);
+  // Entities present last year but gone this year.
+  let disappearedCount = 0;
+  for (const key of prev.keys()) if (!cur.has(key)) disappearedCount++;
+
+  const byChange = [...matched].sort((a, b) => b.changeAmount - a.changeAmount);
   return {
     up: byChange.filter((r) => r.changeAmount > 0).slice(0, 8),
     down: byChange
       .filter((r) => r.changeAmount < 0)
       .sort((a, b) => a.changeAmount - b.changeAmount)
       .slice(0, 8),
+    appearedCount,
+    disappearedCount,
   };
 }
 
@@ -175,7 +206,7 @@ export function getBudgetTypeAnalysis(
   // Full ministry rows (for the filterable table)
   const ministries: MinistryRow[] = [...cur.ministries.values()]
     .map((m) => {
-      const p = prev.ministries.get(m.name);
+      const p = prev.ministries.get(normKey(m.name));
       const prevTotal = p?.total ?? 0;
       const byType = {} as Record<BudgetTypeKey, TypeStat>;
       for (const t of TYPES) {
@@ -209,3 +240,11 @@ export function getBudgetTypeAnalysis(
   cache.set(key, result);
   return result;
 }
+
+// Drop any memoized analysis that used a reloaded year (as either current or
+// prior year) so the landing dashboard reflects admin re-uploads.
+onYearInvalidated((year) => {
+  for (const key of cache.keys()) {
+    if (key.startsWith(`${year}:`) || key.endsWith(`:${year}`)) cache.delete(key);
+  }
+});

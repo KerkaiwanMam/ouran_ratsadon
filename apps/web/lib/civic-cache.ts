@@ -381,9 +381,18 @@ export function findProject(
   return null;
 }
 
+// Downstream caches (e.g. budget-analysis) register here so a data reload for
+// a year clears their derived results too — without civic-cache needing to
+// import them (which would create a cycle).
+const invalidationListeners: Array<(year: string) => void> = [];
+export function onYearInvalidated(cb: (year: string) => void): void {
+  invalidationListeners.push(cb);
+}
+
 export function invalidateYear(year: string): void {
   cache.delete(year);
   provinceIndexCache.delete(year);
+  for (const cb of invalidationListeners) cb(year);
 }
 
 /**

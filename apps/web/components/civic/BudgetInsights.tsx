@@ -242,6 +242,17 @@ export default function BudgetInsights({ analysis }: { analysis: BudgetTypeAnaly
             year={currentYear}
           />
         </div>
+        {(moverSet.appearedCount > 0 || moverSet.disappearedCount > 0) && (
+          <p className="mt-3 text-xs text-gray-400 dark:text-gray-500 flex items-start gap-1.5">
+            <Info size={13} className="shrink-0 mt-0.5" />
+            <span>
+              เทียบเฉพาะ{dimension === "ministry" ? "กระทรวง" : "หน่วยงาน"}ที่มีทั้งสองปี ·
+              ปรากฏใหม่ปีนี้ {moverSet.appearedCount.toLocaleString()} · ไม่พบในปีนี้{" "}
+              {moverSet.disappearedCount.toLocaleString()} — บางส่วนอาจเกิดจากการเปลี่ยนชื่อหน่วยงาน
+              จึงไม่นับเป็นงบเพิ่ม/ลด
+            </span>
+          </p>
+        )}
       </div>
 
       {/* ── 3. Filterable per-type table ── */}
@@ -303,7 +314,7 @@ export default function BudgetInsights({ analysis }: { analysis: BudgetTypeAnaly
                     >
                       <td className="px-4 py-3">
                         <Link
-                          href={`/ministry/${r.id}?year=${currentYear}`}
+                          href={`/ministry/${encodeURIComponent(r.id)}?year=${currentYear}`}
                           className="flex items-center gap-2.5 group cursor-pointer"
                         >
                           <span className="text-xs font-semibold text-gray-400 tabular-nums w-5 text-right shrink-0">
@@ -385,7 +396,7 @@ function MoverList({
             const change = bahtWithExact(Math.abs(r.changeAmount));
             // Department movers have no page of their own → link to the parent
             // ministry; ministry movers link to themselves.
-            const href = `/ministry/${r.ministryId ?? r.id}?year=${year}`;
+            const href = `/ministry/${encodeURIComponent(r.ministryId ?? r.id)}?year=${year}`;
             return (
               <li key={r.id}>
                 <Link

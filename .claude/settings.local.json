@@ -199,7 +199,8 @@
       "Bash(echo \"exit $? \\(1=none=safe to delete\\)\")",
       "Bash(py -3 \".claude/skills/ui-ux-pro-max/scripts/search.py\" \"part-to-whole donut proportion composition budget\" --domain chart -n 4)",
       "Bash(curl -s -o /dev/null -w \"landing: %{http_code} in %{time_total}s\\\\n\" \"http://localhost:3000/\")",
-      "Bash(curl -s -o /dev/null -w \"ministry: %{http_code}\\\\n\" \"http://localhost:3000/ministry/m-%E0%B8%81%E0%B8%A3%E0%B8%B0%E0%B8%97%E0%B8%A3%E0%B8%A7%E0%B8%87%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%84%E0%B8%A5%E0%B8%B1%E0%B8%87?year=2569\")"
+      "Bash(curl -s -o /dev/null -w \"ministry: %{http_code}\\\\n\" \"http://localhost:3000/ministry/m-%E0%B8%81%E0%B8%A3%E0%B8%B0%E0%B8%97%E0%B8%A3%E0%B8%A7%E0%B8%87%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%84%E0%B8%A5%E0%B8%B1%E0%B8%87?year=2569\")",
+      "Bash(grep -n '/ministry/\\\\${' apps/web/components/civic/BudgetInsights.tsx apps/web/app/page.tsx)"
     ],
     "additionalDirectories": [
       "c:\\Users\\Mam23\\OneDrive\\เอกสาร\\GitHub\\ouran_ratsadon\\apps\\web",
