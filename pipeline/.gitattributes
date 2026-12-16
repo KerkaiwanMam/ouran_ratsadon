@@ -1,0 +1,3 @@
+# Keep the source CSVs byte-for-byte (they are CRLF) so their sha256 matches
+# metadata.build.source_sha256 on every machine.
+raw/budget-*.csv -text

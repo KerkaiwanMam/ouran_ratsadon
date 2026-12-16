@@ -30,11 +30,12 @@ RAW_DIR = PIPELINE_DIR / "raw"
 # tree they annotate — Track B joins them by fiscalYear + entity/project id.
 WEB_DATA_DIR = REPO_ROOT / "apps" / "web" / "data"
 
-# Existing per-year source CSVs (admin-parsed budget line items). The analysis
-# starters read these directly until the govspending API ingest is wired.
+# Per-year source CSVs (kaogeek/WeVis "Thailand's Budget" line items). Moved out
+# of apps/web/data on 2026-12-14 so they never ship with the web app;
+# tracked in git, provenance + sha256 in pipeline/README.md.
 def budget_csv(fiscal_year_be: str) -> Path:
-    """Path to the parsed budget line-item CSV for a Buddhist-era fiscal year."""
-    return WEB_DATA_DIR / f"budget-{fiscal_year_be}.csv"
+    """Path to the budget line-item CSV for a Buddhist-era fiscal year."""
+    return RAW_DIR / f"budget-{fiscal_year_be}.csv"
 
 
 def analysis_output(fiscal_year_be: str) -> Path:
