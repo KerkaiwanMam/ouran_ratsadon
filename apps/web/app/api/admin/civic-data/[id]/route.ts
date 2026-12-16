@@ -4,6 +4,7 @@ import path from "path";
 import { verifyTokenFromRequest } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { invalidateYear } from "@/lib/civic-cache";
+import { documentYearWhere } from "@/lib/civic-etl";
 import { writeAdminLog } from "@/lib/admin-audit";
 
 export async function DELETE(
@@ -26,7 +27,7 @@ export async function DELETE(
   if (version.status === "ACTIVE") {
     const fiscalYear = parseInt(version.fiscalYear, 10);
     if (!isNaN(fiscalYear)) {
-      await prisma.budgetLineItem.deleteMany({ where: { fiscalYear } });
+      await prisma.budgetLineItem.deleteMany({ where: documentYearWhere(fiscalYear) });
     }
     const dataFile = path.join(process.cwd(), "data", `budget-${version.fiscalYear}.json`);
     try { await fs.unlink(dataFile); } catch { /* may not exist */ }

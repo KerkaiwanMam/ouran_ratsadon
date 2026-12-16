@@ -138,8 +138,10 @@ def _row_to_line_item(
         warnings.append(f"แถวที่ {row_no}: ข้ามแถวเพราะขาดข้อมูลที่จำเป็น ({', '.join(missing)})")
         return None
 
-    output = (str(row.get("output")).strip() or None) if row.get("output") else None
-    project = (str(row.get("project")).strip() or None) if row.get("project") else None
+    # _clean_str, not str(): an empty pandas cell is NaN (truthy) and would
+    # become the string "nan", which then displaced the real output name.
+    output = _clean_str(row.get("output"))
+    project = _clean_str(row.get("project"))
     if output and project:
         # Data Dict says these are mutually exclusive — keep `project` and
         # warn rather than silently dropping the whole row

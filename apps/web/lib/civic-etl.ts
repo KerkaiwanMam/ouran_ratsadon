@@ -13,6 +13,7 @@
 
 import fs from "fs/promises";
 import path from "path";
+import type { Prisma } from "@prisma/client";
 import type { CivicBudgetYear } from "@/types/civic";
 import { getBudgetYear, invalidateYear } from "@/lib/civic-cache";
 import { enrichWithRedFlags } from "@/lib/civic-red-flags";
@@ -48,6 +49,17 @@ export async function buildAndPersistCivicYear(
 
   invalidateYear(String(fiscalYear));
   return enrichedYear;
+}
+
+/**
+ * BudgetLineItem rows belonging to the document uploaded for `fiscalYear`,
+ * including its obligation rows for other years. Rows from before
+ * `sourceFiscalYear` existed only know their own year.
+ */
+export function documentYearWhere(fiscalYear: number): Prisma.BudgetLineItemWhereInput {
+  return {
+    OR: [{ sourceFiscalYear: fiscalYear }, { sourceFiscalYear: null, fiscalYear }],
+  };
 }
 
 /** Count red-flagged projects in a built CivicBudgetYear. */
