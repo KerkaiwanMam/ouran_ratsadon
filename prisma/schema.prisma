@@ -558,17 +558,24 @@ model BudgetLineItem {
 
   itemDescription String?
 
+  /// The row's own year. A budget document also lists multi-year obligation
+  /// rows, so this can differ from the year of the document it came from.
   fiscalYear Int
+  /// Fiscal year of the uploaded document. Upload, replace and delete select
+  /// rows by this. Null only on rows inserted before the column existed.
+  sourceFiscalYear Int?
   /// Stored as Decimal(15,2) — Thai national budget rows can reach tens of billions
   amount     Decimal  @db.Decimal(15, 2)
   obliged    Boolean  @default(false)
 
   createdAt DateTime @default(now())
 
-  /// Only `fiscalYear` is ever queried (deleteMany on replace/delete, findMany
-  /// for ETL aggregation on upload) — the civic read path is cache-only and
-  /// never queries this table by ministry/department/project/refDoc.
+  /// Only the two year columns are ever queried (deleteMany on replace/delete,
+  /// findMany for ETL aggregation on upload) — the civic read path is cache-only
+  /// and never queries this table by ministry/department/project/refDoc.
+  /// `fiscalYear` still serves rows with a null `sourceFiscalYear`.
   @@index([fiscalYear])
+  @@index([sourceFiscalYear])
 }
 
 // ─── Phase 2: Team Workspace ─────────────────────────────────────────────────

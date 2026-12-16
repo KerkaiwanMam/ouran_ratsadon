@@ -4,7 +4,12 @@ import fs from "fs/promises";
 import path from "path";
 import { verifyTokenFromRequest } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { buildAndPersistCivicYear, countRedFlags, type EtlRow } from "@/lib/civic-etl";
+import {
+  buildAndPersistCivicYear,
+  countRedFlags,
+  documentYearWhere,
+  type EtlRow,
+} from "@/lib/civic-etl";
 import { invalidateYear } from "@/lib/civic-cache";
 import { writeAdminLog, checkUploadRateLimit, validateFileMagicBytes } from "@/lib/admin-audit";
 
@@ -82,7 +87,7 @@ export async function POST(req: NextRequest) {
       where: { fiscalYear: fiscalYearStr, status: "ACTIVE" },
       data: { status: "DELETED", isActive: false },
     });
-    await prisma.budgetLineItem.deleteMany({ where: { fiscalYear } });
+    await prisma.budgetLineItem.deleteMany({ where: documentYearWhere(fiscalYear) });
 
     const dataFile = path.join(process.cwd(), "data", `budget-${fiscalYearStr}.json`);
     try { await fs.unlink(dataFile); } catch { /* file may not exist */ }
@@ -205,6 +210,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "NO_ROWS", message: msg }, { status: 422 });
     }
 
+    // A file holding only other years' rows (usually the wrong year picked in
+    // the form) would overwrite this year's JSON with an empty tree. Stop
+    // before anything is deleted.
+    if (!parseResult.rows.some((row) => row.fiscalYear === fiscalYear)) {
+      const msg = `ไฟล์นี้ไม่มีรายการของปีงบประมาณ ${fiscalYearStr}`;
+      await prisma.civicDataVersion.update({
+        where: { id: versionRecord.id },
+        data: { status: "FAILED", errorLog: msg },
+      });
+      return NextResponse.json({ error: "NO_ROWS", message: msg }, { status: 422 });
+    }
+
     // ── 2 & 3. Resolve replace target + clear old rows + insert new rows ────
     // Wrapped in a single transaction: if anything here throws (including the
     // createMany), the deleteMany and the version-status updates roll back
@@ -225,7 +242,7 @@ export async function POST(req: NextRequest) {
             data: { status: "REPLACED", isActive: false },
           });
         }
-        await tx.budgetLineItem.deleteMany({ where: { fiscalYear } });
+        await tx.budgetLineItem.deleteMany({ where: documentYearWhere(fiscalYear) });
       }
 
       // Link version chain for audit trail
@@ -260,6 +277,7 @@ export async function POST(req: NextRequest) {
           categoryLv6: row.categoryLv6 ?? null,
           itemDescription: row.itemDescription ?? null,
           fiscalYear: row.fiscalYear ?? fiscalYear,
+          sourceFiscalYear: fiscalYear,
           amount: row.amount,
           obliged: row.obliged ?? false,
         })),
@@ -275,9 +293,10 @@ export async function POST(req: NextRequest) {
       timeout: 120_000,
     });
 
-    // ── 4. ETL: fetch ALL rows for this year (add mode may have existing rows) ──
+    // ── 4. ETL: fetch ALL rows of this year's documents (add mode may have
+    // existing rows), obligation rows for other years included ──
     const allRows = await prisma.budgetLineItem.findMany({
-      where: { fiscalYear },
+      where: documentYearWhere(fiscalYear),
     });
 
     // ── 5. Aggregate → CivicBudgetYear → write JSON → invalidate cache ──────
