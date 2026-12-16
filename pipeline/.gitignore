@@ -2,6 +2,9 @@
 # (brief section 5: always keep raw responses; they're a local cache, not source.)
 raw/*
 !raw/.gitkeep
+# Exception: the civic source CSVs are the input of record for apps/web/data
+# (sha256 in README.md), so they are versioned.
+!raw/budget-*.csv
 
 # Published analysis output lands in apps/web/data/ (the civic read dir), not here.
 analysis-*.json

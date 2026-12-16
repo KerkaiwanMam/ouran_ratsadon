@@ -9,7 +9,10 @@
 // Bump CURRENT_ENRICHMENT_VERSION whenever rule thresholds, labels, or logic
 // change significantly. getBudgetYear() in civic-cache.ts will auto-re-enrich
 // any JSON file whose metadata.enriched_version doesn't match.
-export const CURRENT_ENRICHMENT_VERSION = "1.1";
+export const CURRENT_ENRICHMENT_VERSION = "1.2";
+// 1.2 (2026-12-14): plan-level aggregate rows (name_level "plan") are skipped by
+// Rules 2/3; Rule 3 only compares real projects ≥ ฿1M and ignores standard
+// programme names shared by ≥3 units; Rule 4 uses per-project type_amounts.
 
 import type {
   CivicBudgetYear,
@@ -78,6 +81,10 @@ function nameSimilarity(a: string, b: string): number {
 // named projects, and they trivially match each other at 100% (Rule 3).
 const NAN_NAMES = new Set(["nan", "none", "null", "(ไม่ระบุชื่อโครงการ)"]);
 function isNamedProject(p: BudgetProject): boolean {
+  // Plan-level rows (no project/output name in the source) are aggregates of
+  // a whole แผนงาน inside one agency. Every agency has "แผนงานบุคลากรภาครัฐ",
+  // so treating them as projects made ~68% of all projects "duplicates".
+  if (p.name_level === "plan") return false;
   return !!p.name && !NAN_NAMES.has(p.name.trim().toLowerCase()) && p.name.trim().length >= 3;
 }
 
@@ -153,18 +160,31 @@ interface ProjectRef {
   departmentId: string;
 }
 
+// A name used by this many (or more) units of the same ministry is a standard
+// programme structure set by the Budget Bureau (e.g. every อปท has
+// "ผลผลิตการจัดบริการสาธารณะ", every university the same graduate outputs) —
+// sharing it is by design, not duplication.
+const STANDARD_NAME_MIN_UNITS = 3;
+
+function isDuplicateCandidate(p: BudgetProject): boolean {
+  // Only real projects. Outputs (ผลผลิต) are standardised deliverables and
+  // plan-level rows are aggregates; neither can be "duplicated".
+  if (p.name_level === "output" || p.name_level === "plan") return false;
+  return isNamedProject(p) && p.amount >= 1_000_000;
+}
+
 function ruleDuplicate(
   current: ProjectRef,
-  allProjects: ProjectRef[]
+  allProjects: ProjectRef[],
+  standardNames: Set<string>
 ): RedFlag | null {
-  // Skip unnamed / blank / nan projects — they trivially match each other at
-  // 100% similarity, flooding the flag list with meaningless duplicates.
-  if (!isNamedProject(current.project)) return null;
+  if (!isDuplicateCandidate(current.project)) return null;
+  if (standardNames.has(normalizeProjectName(current.project.name))) return null;
 
   for (const other of allProjects) {
     if (other.project.id === current.project.id) continue;
     if (other.departmentId === current.departmentId) continue; // must be different dept
-    if (!isNamedProject(other.project)) continue; // skip nan on the other side too
+    if (!isDuplicateCandidate(other.project)) continue;
     const sim = nameSimilarity(current.project.name, other.project.name);
     if (sim < 0.8) continue;
 
@@ -200,7 +220,13 @@ function computeRatios(
   const totals: Partial<Record<BudgetType, number>> = {};
   let sum = 0;
   for (const p of projects) {
-    totals[p.budget_type] = (totals[p.budget_type] ?? 0) + p.amount;
+    if (p.type_amounts) {
+      for (const [t, v] of Object.entries(p.type_amounts) as [BudgetType, number][]) {
+        totals[t] = (totals[t] ?? 0) + v;
+      }
+    } else {
+      totals[p.budget_type] = (totals[p.budget_type] ?? 0) + p.amount;
+    }
     sum += p.amount;
   }
   if (sum === 0) return {};
@@ -236,7 +262,7 @@ function ruleRatioAnomaly(
   if (historicalRatios.length < 3) return flags;
 
   const currentRatios = computeRatios(dept.projects);
-  const budgetTypes: BudgetType[] = ["personnel", "operating", "investment"];
+  const budgetTypes: BudgetType[] = ["personnel", "operating", "investment", "subsidy"];
 
   for (const type of budgetTypes) {
     const historicalValues = historicalRatios
@@ -251,7 +277,7 @@ function ruleRatioAnomaly(
     const deviation = Math.abs(current - avgHistorical) / avgHistorical;
     if (deviation <= 0.4) continue;
 
-    const typeLabel = ({ personnel: "บุคลากร", operating: "ดำเนินงาน", investment: "ลงทุน", other: "อื่นๆ" } as Record<string, string>)[type];
+    const typeLabel = ({ personnel: "บุคลากร", operating: "ดำเนินงาน", investment: "ลงทุน", subsidy: "เงินอุดหนุน", other: "รายจ่ายอื่น", central: "งบกลาง" } as Record<BudgetType, string>)[type];
 
     for (const project of dept.projects) {
       if (project.budget_type !== type) continue;
@@ -311,6 +337,24 @@ export function enrichWithRedFlags(
     ministryProjectsMap.set(m.id, refs);
   }
 
+  // Standard programme names per ministry (see STANDARD_NAME_MIN_UNITS).
+  const standardNamesMap = new Map<string, Set<string>>();
+  for (const m of current.ministries) {
+    const unitsByName = new Map<string, Set<string>>();
+    for (const d of m.departments) {
+      for (const p of d.projects) {
+        const key = normalizeProjectName(p.name);
+        if (!unitsByName.has(key)) unitsByName.set(key, new Set());
+        unitsByName.get(key)!.add(d.id);
+      }
+    }
+    const standard = new Set<string>();
+    for (const [name, units] of unitsByName) {
+      if (units.size >= STANDARD_NAME_MIN_UNITS) standard.add(name);
+    }
+    standardNamesMap.set(m.id, standard);
+  }
+
   // Historical data for Rule 4 (exclude current year)
   const historicalYears = allYears.filter(
     (y) => y.fiscal_year !== current.fiscal_year
@@ -342,7 +386,8 @@ export function enrichWithRedFlags(
 
           const r3 = ruleDuplicate(
             { project, ministryId: ministry.id, departmentId: dept.id },
-            ministryRefs
+            ministryRefs,
+            standardNamesMap.get(ministry.id) ?? new Set()
           );
           if (r3) flags.push(r3);
 

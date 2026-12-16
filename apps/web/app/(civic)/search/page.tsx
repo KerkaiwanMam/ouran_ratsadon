@@ -11,6 +11,7 @@ import StatStrip from "@/components/civic/StatStrip";
 import KeywordCloud from "@/components/shared/KeywordCloud";
 import type { SearchResult, MinistryListItem, BudgetType } from "@/types/civic";
 import { formatBahtThai } from "@/lib/format";
+import { BUDGET_TYPE_SHORT, BUDGET_TYPE_COLORS as BUDGET_TYPE_COLORS_MAP, isBudgetType } from "@/lib/budget-types";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
@@ -21,19 +22,8 @@ const SORT_OPTIONS = [
   { value: "name_asc", label: "ชื่อ ก-ฮ" },
 ];
 
-const BUDGET_TYPE_LABELS: Record<string, string> = {
-  personnel: "บุคลากร",
-  operating: "ดำเนินงาน",
-  investment: "ลงทุน",
-  other: "อื่นๆ",
-};
-
-const BUDGET_TYPE_COLORS: Record<string, string> = {
-  personnel: "#7F77DD",
-  operating: "#34D399",
-  investment: "#FBBF24",
-  other: "#9CA3AF",
-};
+const BUDGET_TYPE_LABELS: Record<string, string> = BUDGET_TYPE_SHORT;
+const BUDGET_TYPE_COLORS: Record<string, string> = BUDGET_TYPE_COLORS_MAP;
 
 export default function SearchPage() {
   // useSearchParams() requires a Suspense boundary for static prerendering
@@ -150,9 +140,7 @@ function SearchPageContent() {
     setFilters({
       ministries: f.ministries ?? [],
       // Saved filters come from JSON — validate instead of blind-casting.
-      budgetTypes: (f.budgetTypes ?? []).filter((v): v is BudgetType =>
-        ["personnel", "operating", "investment", "other"].includes(v)
-      ),
+      budgetTypes: (f.budgetTypes ?? []).filter((v): v is BudgetType => isBudgetType(v)),
       status: f.status ?? [],
       minAmount: f.minAmount ?? "",
       maxAmount: f.maxAmount ?? "",

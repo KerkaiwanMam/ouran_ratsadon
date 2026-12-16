@@ -8,6 +8,7 @@ import { AlertTriangle, ArrowUpDown, ChevronRight } from "lucide-react";
 import type { MinistryListItem, MinistryWithFullData, ColorCategory, ProjectSummary } from "@/types/civic";
 import BreadcrumbNav from "./BreadcrumbNav";
 import RedFlagBadge from "./RedFlagBadge";
+import { BUDGET_TYPE_SHORT, BUDGET_TYPE_COLORS } from "@/lib/budget-types";
 
 // ─── Color palette ────────────────────────────────────────────────────────────
 
@@ -19,19 +20,7 @@ const COLOR_MAP: Record<ColorCategory, { bg: string; hover: string; light: strin
   gray:   { bg: "#6B7280", hover: "#4B5563", light: "#F3F4F6" },
 };
 
-const BUDGET_TYPE_LABELS: Record<string, string> = {
-  personnel:  "บุคลากร",
-  operating:  "ดำเนินงาน",
-  investment: "ลงทุน",
-  other:      "อื่นๆ",
-};
-
-const BUDGET_TYPE_COLORS: Record<string, string> = {
-  personnel:  "#7F77DD",
-  operating:  "#34D399",
-  investment: "#FBBF24",
-  other:      "#9CA3AF",
-};
+const BUDGET_TYPE_LABELS: Record<string, string> = BUDGET_TYPE_SHORT;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

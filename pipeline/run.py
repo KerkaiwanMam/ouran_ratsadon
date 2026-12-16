@@ -40,11 +40,17 @@ def run_benford(year: str, dry_run: bool) -> int:
     # Only the columns we need — these CSVs are tens of MB.
     df = pd.read_csv(
         csv_path,
-        usecols=["MINISTRY", "AMOUNT"],
+        usecols=["MINISTRY", "AMOUNT", "FISCAL_YEAR"],
         dtype={"MINISTRY": "string"},
         thousands=",",  # AMOUNT is comma-grouped in the source
     )
     df = df.dropna(subset=["MINISTRY", "AMOUNT"])
+    # Only the target year's own rows. The source lists multi-year obligation
+    # rows (other FISCAL_YEAR values, in ค.ศ.) alongside — including them
+    # analysed amounts that are not part of this year's budget
+    # (docs/budget-tracking-plan.md A1).
+    fy = pd.to_numeric(df["FISCAL_YEAR"], errors="coerce")
+    df = df[(fy + 543 == int(year)) | (fy == int(year))]
     df["AMOUNT"] = pd.to_numeric(df["AMOUNT"], errors="coerce")
     df = df[df["AMOUNT"] > 0]
 
@@ -68,7 +74,7 @@ def run_benford(year: str, dry_run: bool) -> int:
                 record,
                 Provenance(
                     method="Benford's Law (first-digit) + Chi-square; Shannon entropy",
-                    params={"min_sample": 30, "entropy_base": 2},
+                    params={"min_sample": 30, "entropy_base": 2, "rows": "FISCAL_YEAR == target year only"},
                     source_dataset=csv_path.name,
                     source_version=src,
                     formula="P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|",

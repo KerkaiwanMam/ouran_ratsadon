@@ -5,13 +5,12 @@ import Link from "next/link";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { formatBahtThai, formatPct } from "@/lib/format";
 import type { BudgetType } from "@/types/civic";
+import { BUDGET_TYPE_LABELS, BUDGET_TYPE_COLORS, BUDGET_TYPE_ORDER } from "@/lib/budget-types";
 
-export const BUDGET_TYPE_META: Record<BudgetType, { label: string; color: string }> = {
-  personnel: { label: "งบบุคลากร", color: "#7F77DD" },
-  operating: { label: "งบดำเนินงาน", color: "#059669" },
-  investment: { label: "งบลงทุน", color: "#D97706" },
-  other: { label: "งบอื่นๆ", color: "#64748B" },
-};
+export const BUDGET_TYPE_META: Record<BudgetType, { label: string; color: string }> =
+  Object.fromEntries(
+    BUDGET_TYPE_ORDER.map((t) => [t, { label: BUDGET_TYPE_LABELS[t], color: BUDGET_TYPE_COLORS[t] }])
+  ) as Record<BudgetType, { label: string; color: string }>;
 
 interface Props {
   data: { type: BudgetType; budget: number }[];

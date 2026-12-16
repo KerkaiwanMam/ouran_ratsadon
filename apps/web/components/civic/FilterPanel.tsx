@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown, X, Check } from "lucide-react";
 import type { MinistryListItem, BudgetType } from "@/types/civic";
 import { formatBahtThaiCompact } from "@/lib/format";
+import { BUDGET_TYPE_ORDER, BUDGET_TYPE_SHORT } from "@/lib/budget-types";
 
 interface FilterState {
   ministries: string[];
@@ -19,12 +20,10 @@ interface Props {
   onChange: (filters: FilterState) => void;
 }
 
-const BUDGET_TYPES: { value: BudgetType; label: string }[] = [
-  { value: "personnel", label: "บุคลากร" },
-  { value: "operating", label: "ดำเนินงาน" },
-  { value: "investment", label: "ลงทุน" },
-  { value: "other", label: "อื่นๆ" },
-];
+const BUDGET_TYPES: { value: BudgetType; label: string }[] = BUDGET_TYPE_ORDER.map((t) => ({
+  value: t,
+  label: BUDGET_TYPE_SHORT[t],
+}));
 
 const STATUS_OPTIONS = [
   { value: "red_flag", label: "มีธงแดง" },

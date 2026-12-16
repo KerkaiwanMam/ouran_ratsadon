@@ -49,10 +49,34 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
+## Raw sources (`raw/`)
+
+The civic line-item CSVs are the "Thailand's Budget" dataset (kaogeek / WeVis,
+extracted from Budget Bureau documents). The three files below (57–78 MB each)
+are tracked in git, byte-for-byte; everything else in `raw/` is gitignored. They
+live here rather than in `apps/web/data/` so they never ship with the web app.
+Every built `apps/web/data/budget-XXXX.json` records the same
+checksum in `metadata.build.source_sha256`.
+
+| File | Source document | sha256 |
+|---|---|---|
+| `raw/budget-2567.csv` | Budget documents for FY2567 | `09979407047d6c608decbef8abb2cb1fae9d30825d055970c783e39576fdbcea` |
+| `raw/budget-2568.csv` | FY2568 budget bill | `efbf4a762efec5945882d5f806d98fd96f7c8bfb748f05ebf91a8b6cf44f8bb7` |
+| `raw/budget-2569.csv` | FY2569 budget bill, snapshot 2025-05-25 (incomplete: ~89% of the bill) | `f2c83f2aa192d3fa7ea343219a8ddf367c1cc6e4bf218acc510bdecce24b883c` |
+
+To build the civic JSON, run from `apps/web`: `npm run build:civic-data` (or
+`npm run build:civic-data -- 2569` for one year). It reconciles each year with
+`apps/web/data/control-totals.json`. `npm test` then fails if any year drifts
+from the official total. See `docs/budget-tracking-plan.md` Phase A.
+
+Rows whose `FISCAL_YEAR` (ค.ศ.) is not the budget year are multi-year
+obligations. They are excluded from every annual figure, both here (Benford)
+and in the civic build.
+
 ## Run the working starter (no API key needed)
 
-Runs the F-04 Benford + entropy analysis per ministry over the existing parsed
-budget CSV and writes `apps/web/data/analysis-2568.json`:
+Runs the F-04 Benford + entropy analysis per ministry over the current-year rows
+of `raw/budget-2568.csv` and writes `apps/web/data/analysis-2568.json`:
 
 ```bash
 python run.py benford --year 2568

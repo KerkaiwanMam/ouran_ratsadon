@@ -1,6 +1,6 @@
 # Execution Plan — Budget Explorer: จาก "เครื่องมือสำรวจ" สู่ "ระบบตรวจสอบ"
 
-**เอกสารอ้างอิง:** Development Brief — `docs/budget-explorer-dev-brief.html` (นำเข้า repo แล้ว 2026-07-04) · **จัดทำ:** 2026-07-04 · **อัปเดตล่าสุด:** 2026-07-04 (audit ตาม Sprint 0 ข้อ 1 เสร็จ — ดูส่วนที่ 0)
+**เอกสารอ้างอิง:** Development Brief — `docs/budget-explorer-dev-brief.html` (นำเข้า repo แล้ว 2026-07-04) · **จัดทำ:** 2026-07-04 · **อัปเดตล่าสุด:** 2026-12-06 (สถานะ ณ commit `baf5fec` — audit 0.3 รีเฟรช + งานที่ส่งมอบเพิ่มในส่วนที่ 0.7 + ลำดับงานถัดไป)
 **หลักการกำกับสูงสุด (Non-negotiable):** **"คัดกรอง ไม่ใช่ตัดสิน"** — ทุก flag/คะแนนความเสี่ยงเป็นการคัดกรองเชิงสถิติ ไม่ใช่ข้อสรุปว่าทุจริต ทุกผลวิเคราะห์ต้อง **traceable** (กดดูที่มาได้) และมีข้อความกำกับตายตัวทุกหน้า (ตามส่วนที่ 6 + ภาคผนวก C.7 ของ Brief)
 
 **สถาปัตยกรรมหลัก:** แยก 2 ส่วนเด็ดขาดตามหมายเหตุเชิงเทคนิค (ส่วนที่ 5 ของ Brief)
@@ -33,28 +33,30 @@ Brief ต้นฉบับเขียนขึ้นสำหรับ **budge
 
 ### 0.3 ผล Audit ฟีเจอร์ F-01–F-18 เทียบของที่มีอยู่จริง
 
+> รีเฟรชล่าสุด 2026-12-06 (ณ commit `baf5fec`) — แถวที่เปลี่ยนจาก audit แรก: F-01, F-04, F-07, F-13, F-14 (รายละเอียดงานในส่วนที่ 0.7) · สรุป: 🟢 2 · 🟡 7 · 🔴 9 (เดิม 🟢 0 · 🟡 8 · 🔴 10)
+
 | Feature | สถานะใน ouran_ratsadon | มีแล้ว | ยังขาด (scope ที่เหลือจริง) |
 |---|---|---|---|
-| F-01 YoY | 🟡 บางส่วน | `change_pct` ทุกโครงการ + ป้าย % + red flag "เพิ่มผิดปกติ" + sort `change_desc` ใน `/search` + หน้า `/compare` | หน้า Top Movers เฉพาะ · real vs nominal (CPI ธปท.) |
+| F-01 YoY | 🟢 เกือบครบ | `change_pct` ทุกโครงการ + ป้าย % + red flag "เพิ่มผิดปกติ" (FY2569 backfill แก้แล้ว + regression test) + sort `change_desc` + `/compare` · **ใหม่:** landing "ใครได้งบเพิ่ม ใครถูกลด" = Top Movers รายกระทรวง/รายหน่วยงาน (เทียบเฉพาะหน่วยที่มีทั้งสองปี) + การ์ด YoY 4 ประเภทงบ + กราฟเส้นประวัติงบบน `/project/[id]` | real vs nominal (CPI ธปท.) |
 | F-02 Methodology | 🔴 ยังไม่มี | citation แหล่งข้อมูลทุกหน้า + `metadata.source`/`parsed_at` ใน JSON | หน้า methodology · ฟอร์มแจ้งข้อผิดพลาด · data version/commit hash บน UI · changelog |
 | F-03 API + Bulk | 🟡 บางส่วน | `/api/civic/export/csv` + `/api/civic/export/json` + ปุ่มดาวน์โหลดบน `/explore` + ระบบ ApiKey (`/settings/developer`) + `docs/nextjs-api.html` (ภายใน) | Parquet · data dictionary สาธารณะ · หน้า API docs สาธารณะ · ปุ่ม bulk หน้าแรก |
-| F-04 สถิติ | 🟡 เล็กน้อย | Rule 2 outlier (>3 SD ต่อหมวด) ใน `civic-red-flags.ts` | Benford + Chi-square · IQR · entropy · ตัวชี้วัดรายหน่วยงาน · ย้ายไป Python pipeline |
+| F-04 สถิติ | 🟡 บางส่วน | Rule 2 outlier ใน `civic-red-flags.ts` · **ใหม่:** pipeline `analyze/statistics.py` (Benford+Chi-square/MAD, entropy, Z/IQR) + 16 golden tests · publish `analysis-2567/2568.json` พร้อม provenance · หน้าโครงการมีแผงวิเคราะห์รายการ (mean/median, รายการสูงสุด, กระจุกใน 3 รายการใหญ่) | **UI แสดง Benford** (รอ F-02 ตามกฎ 0.6 ข้อ 3) · analysis ของ FY2569 |
 | F-05 e-GP | 🔴 ยังไม่มี | (ระบุเป็น stretch ไว้แล้วใน `fiscal-intelligence-spec.md` ส่วนที่ 2) | ทั้งหมด — งานวิกฤตคือ entity matching |
 | F-06 ราคาต่อหน่วย | 🔴 ยังไม่มี | — | ทั้งหมด (พึ่ง F-05) |
-| F-07 บริบทตัวเลข | 🟡 บางส่วน | fiscal context bar บน `/explore` (% ของรายได้รัฐ, ขาดดุล, หนี้/GDP) | per capita (join ประชากร สปค.) · peer comparison |
+| F-07 บริบทตัวเลข | 🟡 บางส่วน | fiscal context bar บน `/explore` · **ใหม่:** งบรายจังหวัด (สกัดชื่อจังหวัดจากรายละเอียดรายการ ครบ 77 จังหวัด) → `/region/[name]`, `/province/[name]` (สัดส่วนกระทรวง/ประเภทงบ/โครงการ, กรองได้) + โหมด `/project/[id]?province=` · หน่วยเงินไทยทั้งแอป "฿155 ล้าน (154,796,150 บาท)" | per capita (join ประชากร สปค.) · peer comparison |
 | F-08 Risk Score+SHAP | 🔴 ยังไม่มี | (rule-based flags เท่านั้น — by design) | ทั้งหมด |
 | F-09 งบท้องถิ่น | 🔴 ยังไม่มี | — | ทั้งหมด |
 | F-10 Network View | 🔴 ยังไม่มี | — | ทั้งหมด |
 | F-11 Crowdsource | 🟡 เล็กน้อย | rating + comment threads บน `/project/[id]` + admin moderation queue | แผนที่ · พิกัด/รูป · รายงานสถานะโครงการ · PDPA review |
 | F-12 Open-source | 🟡 บางส่วน | repo สาธารณะบน GitHub + open data download | แยก `pipeline/` เป็น public repo · license · governance/contribution guide |
-| F-13 Automated Insights | 🔴 ยังไม่มี (ฝั่ง civic) | (Business Layer มี diagnostic insights แต่คนละบริบท — reuse pattern ได้) | rule engine มหภาค + แถบ insights หน้าแรก |
-| F-14 Fiscal Space | 🟡 บางส่วน | `budget_type` (personnel/operating/investment/other) ทุกโครงการ + breakdown ต่อกรมใน treemap | มุมมองระดับชาติ ประจำ/ชำระหนี้/ลงทุน + % พื้นที่เหลือ + `bb_transaction_type` |
+| F-13 Automated Insights | 🟡 บางส่วน | **ใหม่:** ข้อความสรุปภาษาชาวบ้านแบบ rule-based ฝังในหน้า — Sunburst ("ได้งบมากที่สุดคือ… · 3 อันดับแรกรวมกัน X%"), landing ("งบรวมเพิ่มขึ้น 8.8% จากปีก่อน" + คำอธิบายแต่ละประเภทงบ), แผงกระจุกตัวในหน้าโครงการ | **rule engine กลาง** ที่สร้างข้อค้นพบ 3–5 ข้อบนหน้าแรก + ลิงก์ "ดูที่มา" ทุกข้อ (traceable) |
+| F-14 Fiscal Space | 🟢 เกือบครบ | `budget_type` ทุกโครงการ · **ใหม่:** landing แสดงโครงสร้างงบระดับชาติ 4 ประเภท (จำนวนเงิน + สัดส่วน + YoY) + ตารางกรองตามประเภทงบ (แต่ละกระทรวง: เงิน, สัดส่วนของประเภทนั้น, YoY) · donut ประเภทงบกรองได้บน `/province/[name]` (`lib/budget-analysis.ts`) | แยก "ชำระหนี้" ออกจาก "รายจ่ายอื่น" · ตัวชี้วัด % พื้นที่การคลังที่เหลือ · `bb_transaction_type` |
 | F-15 ลงทุน ≥20% (ม.20) | 🔴 ยังไม่มี | ข้อมูลตั้งต้นครบ: investment share คำนวณได้จาก `budget_type` เดิม + วงเงินขาดดุลมีใน `fiscal-summary.json` แล้ว → **เริ่มได้เร็วสุดในกลุ่ม P1** | gauge + เงื่อนไขสอง (≥ วงเงินขาดดุล) + การเตือน |
 | F-16 ภาระผูกพัน | 🔴 ยังไม่มี | ETL row มีฟิลด์ `obliged`/`crossFunc` อยู่แล้ว (ยังไม่ถูก surface) | aggregate + trend + UI |
 | F-17 หนี้ 4 กรอบ (ม.50) | 🟡 บางส่วน | `/fiscal-overview`: หนี้ + หนี้/GDP + เส้นเพดาน 70% (อัตราส่วนที่ 1) + กราฟ interactive `lightweight-charts` (zoom/pan/crosshair — อัปเกรดแล้ว 2026-07-04) | อีก 3 อัตราส่วน (ภาระหนี้/รายได้ ≤35%, หนี้ตปท./หนี้รวม ≤10%, ภาระหนี้ตปท./รายได้ส่งออก ≤5%) + พยากรณ์ MTFF |
 | F-18 ม.28 | 🔴 ยังไม่มี | — | ทั้งหมด |
 
-**นัยต่อ Sprint planning:** Sprint 1 เบาลงกว่าที่แผนเดิมประเมิน (F-01 เหลือ ~ครึ่ง, F-03 เหลือ ~ครึ่ง) — แนะนำดึง **F-15** (ข้อมูลตั้งต้นครบแล้ว) และ **F-17 ส่วนที่เหลือ** (หน้า+กราฟมีแล้ว เหลือเติมอัตราส่วน) จาก Sprint 2 มาเสริม Sprint 1 ได้หาก capacity เหลือ · Sprint 2 ยังหนักที่สุดเหมือนเดิม (entity matching F-05 ไม่มีของเดิมช่วยเลย)
+**นัยต่อ Sprint planning (อัปเดต 2026-12-06):** ฝั่ง UI ของ Sprint 1 เดินไปไกลกว่ารากความน่าเชื่อถือ — F-01 เหลือแค่ CPI, F-13 มีข้อความสรุปแล้วแต่ยังไม่เป็น engine, **แต่ F-02 (methodology) ยัง 🔴** ซึ่งเป็นสิ่งที่ทุกตัวเลขวิเคราะห์ต้องลิงก์ไป → **F-02 คือ blocker อันดับ 1** ก่อนเพิ่มชั้นวิเคราะห์ใดๆ อีก · F-15 (ข้อมูลตั้งต้นครบ — มี investment share จาก `budget-analysis.ts` แล้ว) และ F-17 ส่วนที่เหลือยังเป็น quick win ที่ดึงมาได้ · Sprint 2 ยังหนักที่สุด (entity matching F-05 + ไม่พบ dataset รายสัญญา)
 
 ### 0.4 ผล API Discovery (Sprint 0 ข้อ 2–3 — ทดสอบจริง 2026-07-04) ✅ ทะลุ blocker แล้ว
 
@@ -95,13 +97,38 @@ Brief ต้นฉบับเขียนขึ้นสำหรับ **budge
 บั๊ก FY2569 (YoY = 0 ทั้งไฟล์ → ธง "เพิ่มผิดปกติ" หายเงียบ) ตอนนี้มี test คุม 2 ชั้น รันด้วย `npm test` (ใน `apps/web`, ใช้ node test runner ในตัว — ไม่มี dependency เพิ่ม):
 - `apps/web/tests/data-invariants.test.mjs` — สำหรับทุกปีงบที่มีไฟล์ปีก่อนหน้าอยู่ด้วย: บังคับว่าต้องมีโครงการ `previous_amount > 0` เกิน 100 รายการ และมีธง `unusual_increase` อย่างน้อย 1 — ถ้า data release ใหม่ทำ matching พังจะ fail ทันที
 - `apps/web/tests/thai-provinces.test.mjs` — unit test ตัวสกัดจังหวัด (prefix collision นคร*/สมุทร*, ไม่มี false positive เมื่อไม่มีคำ "จังหวัด")
-ฝั่ง pipeline: `pipeline/tests/test_statistics.py` (16 golden tests ตาม plan 4.2 — Benford expected freq, MAD conformity, entropy, Z/IQR) รันด้วย `py -3 -m unittest discover -s tests` — **ยังไม่มี CI**; ขั้นต่อไปคือ GitHub Actions รัน `npm test` + unittest ทุก push
+ฝั่ง pipeline: `pipeline/tests/test_statistics.py` (16 golden tests ตาม plan 4.2 — Benford expected freq, MAD conformity, entropy, Z/IQR) รันด้วย `py -3 -m unittest discover -s tests` — **ยังไม่มี CI**; ขั้นต่อไปคือ GitHub Actions รัน `npm test` + unittest ทุก push (สถานะ 2026-12-06: web 13/13 ผ่าน · pipeline 16/16 ผ่าน · CI ยังค้าง → อยู่ในลำดับงานถัดไปข้อ 2 ของส่วน 0.7)
 
 **2. `egpwinner` TIN ถูก mask → กระทบ F-10 ตรงๆ — ⚠️ ตัดสินใจแนวทางแล้ว รอ implement**
 แผนเดิมของ brief ใช้ `winner_tin` เป็น key เชื่อมเครือข่ายผู้รับเหมา — ใช้ไม่ได้ (API mask เป็น "xxxx" ทุกแถว) **แนวทางที่เลือก:** ใช้**ชื่อผู้ชนะแบบ normalize** (ตัดคำนำหน้านิติบุคคล หจก./บจก./บมจ., collapse whitespace — ต่อยอด `clean/entity_matching.py::normalize_agency_name`) เป็น entity key แทน โดยมีเงื่อนไขบังคับตาม guardrails 4.1: (ก) UI ต้องติดป้าย "จับคู่ด้วยชื่อ อาจคลาดเคลื่อน" ทุกจุดที่แสดงเครือข่าย (ข) คู่ที่ confidence ต่ำไม่แสดง (ค) อัปเกรดเป็นข้อมูลจดทะเบียน DBD (ที่อยู่/กรรมการ) เมื่อหาแหล่งได้ — บันทึกไว้เพื่อไม่ให้ F-10 เริ่มด้วยสมมติฐานผิดใน Sprint 3
 
 **3. ลำดับงานเพี้ยนจากแผน: F-04 (Sprint 2) เริ่มก่อน Sprint 1 — 🟡 รับทราบ + ปรับแผน**
 F-04 starter ถูกสร้างก่อนเพื่อ**พิสูจน์ integration contract** (Track A → `apps/web/data/` → Track B) ว่าใช้ได้จริงตั้งแต่วันแรก — เป็น de-risking ที่คุ้ม แต่**milestone ถัดไปยังคงเป็น Sprint 1 ตามเดิม**: F-02 (methodology + แจ้งข้อผิดพลาด — สำคัญสุดเพราะเป็นรากความน่าเชื่อถือที่ทุก feature วิเคราะห์ต้องลิงก์ไป), F-01 ส่วนที่เหลือ (Top Movers + CPI real/nominal), F-03 ส่วนที่เหลือ (data dictionary + หน้า API docs สาธารณะ), F-13 — **ห้ามเดินหน้า F-04 UI (Sprint 2) ก่อน F-02 เสร็จ** เพราะกราฟ Benford ที่ไม่มีหน้า methodology รองรับขัดหลัก "คัดกรอง ไม่ใช่ตัดสิน"
+
+### 0.7 งานที่ส่งมอบหลัง audit + ลำดับงานถัดไป (อัปเดต 2026-12-06)
+
+**ส่งมอบแล้ว — 4 commit บน `main` (push แล้วทั้งหมด):**
+
+| Commit | วันที่ | สิ่งที่ส่งมอบ | Feature ที่ได้ |
+|---|---|---|---|
+| `1223d88` | 2026-07-05 | แก้ FY2569 YoY backfill (ธง "เพิ่มผิดปกติ" กลับมา 211 โครงการ) · `/fiscal-overview` เป็น `lightweight-charts` · ประวัติงบ `/project/[id]` เป็นกราฟเส้นแกนซูม + %YoY · pipeline 5 ขั้น + F-04 starter · ปลดบล็อก CKAN API · งบรายจังหวัด + `/region`, `/province` | F-01, F-04, F-07, F-17 |
+| `cb4fce5` | 2026-07-06 | single-pass province index · regression tests (web 13 + pipeline 16) · `/project/[id]?province=` (กรองรายการเฉพาะจังหวัด + ปุ่มดูทั้งโครงการ) · ตารางรายการ sort ได้ + แผงวิเคราะห์ (mean/median/กระจุกตัว) · หน่วยเงินไทยทั้งแอป (`lib/format.ts`) | F-01, F-04, F-07 |
+| `02ba934` | 2026-07-06 | **Landing dashboard** "งบประมาณปีนี้เปลี่ยนไปอย่างไร" — YoY 4 ประเภทงบ + คำอธิบายภาษาชาวบ้าน, Top Movers รายกระทรวง/รายหน่วยงาน, ตารางกรองตามประเภทงบ (`lib/budget-analysis.ts` + `components/civic/BudgetInsights.tsx`) · redesign legend Sunburst (จัดอันดับ ชื่อเต็ม จำนวนเงินจริง + insight) | F-01, F-13, F-14 |
+| `baf5fec` | 2026-07-06 | cache ของ budget-analysis ผูก `invalidateYear` ผ่าน `onYearInvalidated()` · Movers เทียบเฉพาะหน่วยที่มีทั้งสองปี (กัน rename นับซ้ำ) · encode ลิงก์ ministry | คุณภาพ/ความถูกต้อง |
+
+**Caveat ข้อมูลที่พบระหว่างทำ (ต้องรู้ก่อนต่อยอด):**
+- **ชื่อหน่วยงานในต้นทางสะกดต่างกันข้ามปี** — เช่น 2568 "กรมขนส่งทางบก" vs 2569 "กรมการขนส่งทางบก" → การจับคู่ระดับหน่วยงานด้วยชื่อตรงได้เพียง **387/2,978** (กระทรวงได้ 29/31) · ตัดสินใจ**ไม่** bridge ด้วย fuzzy match ในหน้า landing (เสี่ยงแสดงตัวเลขผิด) แต่แสดง caveat + ตัวนับ "ปรากฏใหม่/ไม่พบ" แทน · การแก้จริงคือ mapping table แบบ review แล้ว (งานเดียวกับ entity matching ของ F-05 — ทำทีเดียวใช้ได้สองที่)
+- **ข้อมูลจังหวัดสกัดจากข้อความ** — ระบุพื้นที่ได้ ~19.7% ของงบ (฿946 พันล้าน) ส่วนที่เหลือเป็นงบส่วนกลาง/บุคลากร · กทม. อาจสูงเกินจริงเพราะสำนักงานใหญ่อยู่ กทม. (UI ระบุไว้แล้ว)
+- **`project.history` จาก ETL เก็บแค่ปีก่อนหน้า 1 ปี** — หน้าโครงการสร้างประวัติข้ามปีเองผ่าน `getProjectHistoryAcrossYears()` (ปัจจุบันมีข้อมูล 3 ปี: 2567–2569)
+
+**ลำดับงานถัดไป (เรียงตามความสำคัญ):**
+1. **F-02 Methodology + แจ้งข้อผิดพลาด** — blocker ของทุกอย่างที่เหลือ (หน้า static + ลิงก์จากทุกหน้าข้อมูล + data version/commit hash + ฟอร์ม → GitHub issue)
+2. **CI** — GitHub Actions รัน `npm test` (apps/web) + `unittest` (pipeline) ทุก push (test มีแล้ว ยังไม่มี CI)
+3. **F-13 rule engine** — รวมข้อความสรุปที่กระจายอยู่ให้เป็น engine เดียว สร้าง 3–5 ข้อค้นพบพร้อมลิงก์ "ดูที่มา"
+4. **F-15 ลงทุน ≥20% (ม.20)** — quick win: investment share มีใน `budget-analysis.ts` แล้ว + วงเงินขาดดุลใน `fiscal-summary.json` → gauge + เงื่อนไขสอง
+5. **F-01 CPI real vs nominal** · **F-03 data dictionary + หน้า API docs สาธารณะ**
+6. **Entity mapping table** (review แล้ว) สำหรับชื่อหน่วยงานข้ามปี → ปลด Movers รายหน่วยงาน + เป็นฐานของ F-05
+7. ค้างจาก Sprint 0: หา **dataset รายสัญญา** (price_build/sum_price_agree) สำหรับ F-05/F-06
 
 ---
 
@@ -119,6 +146,7 @@ F-04 starter ถูกสร้างก่อนเพื่อ**พิสู�
 ### Sprint 1 (สัปดาห์ 1–2) — P0: Quick wins + รากฐานความน่าเชื่อถือ
 
 **ฟีเจอร์:** F-01, F-02, F-03, F-13
+**ความคืบหน้า (2026-12-06):** F-01 🟢 (Top Movers + YoY ทุกระดับบน landing — เหลือ CPI) · F-13 🟡 (ข้อความสรุปฝังในหน้า — ยังไม่เป็น engine) · F-03 🟡 (export CSV/JSON มี — เหลือ data dictionary/หน้า docs สาธารณะ/Parquet) · **F-02 🔴 = งานถัดไปอันดับ 1**
 **เป้าหมาย:** เปลี่ยนเว็บจาก "ดูข้อมูล" เป็น "เห็นประเด็น" ด้วยเลขคณิต + rule-based ล้วน (ยังไม่มี ML) และวางรากความโปร่งใส (methodology + API) ก่อนปล่อยชั้นวิเคราะห์ใด ๆ
 
 | สัปดาห์ | Track A (Pipeline) | Track B (Web UI) |

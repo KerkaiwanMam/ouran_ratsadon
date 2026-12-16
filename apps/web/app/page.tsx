@@ -2,7 +2,7 @@ import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import Reveal from "@/components/shared/Reveal";
-import CityScape from "@/components/shared/CityScape";
+import HeroParticles from "@/components/landing/HeroParticles";
 import {
   getAvailableYears,
   getBudgetYear,
@@ -11,6 +11,9 @@ import {
 } from "@/lib/civic-cache";
 import { getBudgetTypeAnalysis } from "@/lib/budget-analysis";
 import BudgetInsights from "@/components/civic/BudgetInsights";
+import DataStatusNotice from "@/components/shared/DataStatusNotice";
+import { getDataStatus, getHeadlineOnlyYears, type DataStatus } from "@/lib/data-status";
+import { formatBahtThai } from "@/lib/format";
 import {
   ArrowRight,
   Search,
@@ -80,19 +83,27 @@ function getLatestMinistries() {
     return {
       latestYear,
       totalBudget: 0,
+      officialTotal: 0,
       projectCount: 0,
       ministryCount: 0,
       ministries: [] as ReturnType<typeof computeMinistryList>,
+      dataStatus: null as DataStatus | null,
     };
   }
   const fullList = computeMinistryList(budget);
   const ministries = [...fullList].sort((a, b) => b.budget - a.budget).slice(0, 10);
+  const dataStatus = getDataStatus(budget);
   return {
     latestYear,
     totalBudget: budget.total_budget,
+    // Headline figure = the act's total when we have it. The line-item sum can
+    // be lower when the source is incomplete (FY2569: ~89%), which the
+    // DataStatusNotice under the hero spells out.
+    officialTotal: dataStatus.controlTotal ?? budget.total_budget,
     projectCount: computeProjectCount(budget),
     ministryCount: fullList.length,
     ministries,
+    dataStatus,
   };
 }
 
@@ -109,7 +120,7 @@ function buildWhyStats(latestYear: string, totalBudget: number) {
       desc: "Cash Flow Management คือสาเหตุอันดับ 1 ที่ทำให้ SME ปิดกิจการ",
     },
     {
-      stat: totalBudget > 0 ? `฿${(totalBudget / 1e12).toFixed(2)} ล้านล้าน` : "฿3.75 ล้านล้าน",
+      stat: totalBudget > 0 ? formatBahtThai(totalBudget) : "฿3.78 ล้านล้าน",
       label: `งบประมาณ ${latestYear}`,
       desc: "ข้อมูลสาธารณะที่มีอยู่แต่ขาดเครื่องมือวิเคราะห์ที่เข้าถึงได้",
     },
@@ -119,8 +130,10 @@ function buildWhyStats(latestYear: string, totalBudget: number) {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function LandingPage() {
-  const { latestYear, totalBudget, projectCount, ministryCount, ministries } =
+  const { latestYear, officialTotal, projectCount, ministryCount, ministries, dataStatus } =
     getLatestMinistries();
+  // Years with an enacted total but no line items yet (FY2570) — A-8.
+  const headlineOnly = getHeadlineOnlyYears(getAvailableYears());
 
   // Year-over-year budget-type analysis (this year vs the prior year on disk).
   const years = getAvailableYears();
@@ -133,7 +146,7 @@ export default function LandingPage() {
       <main id="main-content" className="pt-16">
 
         {/* ── Hero — cyberpunk night-city stage (always dark) ──────────────── */}
-        <section className="scanlines relative overflow-hidden bg-gradient-to-b from-[#0A0E27] via-[#10142e] to-[#131233]">
+        <section className="scanlines relative overflow-clip bg-gradient-to-b from-[#0A0E27] via-[#10142e] to-[#131233] min-h-[880px] md:min-h-[820px] lg:min-h-[640px]">
           {/* City-plan blueprint grid over the night sky */}
           <div
             className="pointer-events-none absolute inset-0 bg-blueprint-grid [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
@@ -153,8 +166,27 @@ export default function LandingPage() {
             aria-hidden="true"
           />
 
-          <div className="relative z-10 max-w-6xl mx-auto px-5 pt-16 md:pt-24 pb-8">
-            <div className="max-w-2xl">
+          {/* 3D particle skyline — real data: tower height = ministry budget */}
+          <HeroParticles
+            year={latestYear}
+            bars={ministries.map((m) => ({
+              id: m.id,
+              name: m.name,
+              budget: m.budget,
+              percentage: m.percentage,
+            }))}
+          />
+
+          {/* Readability scrim behind the copy on wide screens */}
+          <div
+            className="pointer-events-none absolute inset-y-0 left-0 hidden w-3/5 bg-gradient-to-r from-[#0A0E27]/85 via-[#0A0E27]/50 to-transparent md:block"
+            aria-hidden="true"
+          />
+
+          {/* Content layer lets drags fall through to the canvas; only real
+              controls take the pointer. */}
+          <div className="pointer-events-none relative z-10 max-w-6xl mx-auto px-5 pt-16 md:pt-24 pb-16">
+            <div className="max-w-xl">
               {/* Badge */}
               <span
                 className="hero-enter inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 bg-white/10 border border-white/10 text-purple-300 rounded-full mb-5 backdrop-blur-sm"
@@ -197,7 +229,7 @@ export default function LandingPage() {
 
               {/* CTAs */}
               <div
-                className="hero-enter flex flex-wrap gap-3 mb-8"
+                className="hero-enter pointer-events-auto flex flex-wrap gap-3 mb-8"
                 style={{ "--enter-delay": "270ms" } as React.CSSProperties}
               >
                 <Link
@@ -234,29 +266,47 @@ export default function LandingPage() {
                   </span>
                 ))}
               </div>
+
+              {/* Key figures (replaces the old floating chips, which would
+                  now collide with the 3D scene) */}
+              <dl
+                className="hero-enter mt-8 grid grid-cols-3 gap-3 max-w-md"
+                style={{ "--enter-delay": "450ms" } as React.CSSProperties}
+              >
+                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 backdrop-blur-sm">
+                  <dt className="text-[10px] text-gray-400">วงเงินงบประมาณปี {latestYear}</dt>
+                  <dd className="text-sm sm:text-base font-black bg-gradient-to-r from-amber-400 to-teal-300 bg-clip-text text-transparent tabular-nums">
+                    ฿{(officialTotal / 1e12).toFixed(2)} ล้านล้าน
+                  </dd>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 backdrop-blur-sm">
+                  <dt className="text-[10px] text-gray-400">กระทรวง/หน่วยงาน</dt>
+                  <dd className="text-sm sm:text-base font-black text-cyan-300 tabular-nums">{ministryCount}</dd>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 backdrop-blur-sm">
+                  <dt className="text-[10px] text-gray-400">โครงการ</dt>
+                  <dd className="text-sm sm:text-base font-black text-pink-300 tabular-nums">{projectCount.toLocaleString()}</dd>
+                </div>
+              </dl>
+
+              <div
+                className="hero-enter mt-3 max-w-md space-y-1.5"
+                style={{ "--enter-delay": "520ms" } as React.CSSProperties}
+              >
+                {dataStatus && <DataStatusNotice status={dataStatus} tone="dark" />}
+                {headlineOnly.map((h) => (
+                  <p key={h.year} className="text-[11px] text-gray-400">
+                    ปีงบประมาณ {h.year}: วงเงินตาม พ.ร.บ. <span className="font-semibold text-gray-200">{formatBahtThai(h.total)}</span>{" "}
+                    — รอข้อมูลรายโครงการในชุดข้อมูลเปิด
+                  </p>
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* Floating stat chips — fill the night sky on wide screens */}
-          <div className="pointer-events-none absolute inset-0 z-10 hidden lg:block" aria-hidden="true">
-            <div className="float-a absolute right-[8%] top-28 surface-glass !bg-white/5 !border-white/10 rounded-xl px-4 py-3 backdrop-blur-sm">
-              <p className="text-[10px] uppercase tracking-widest text-gray-400">งบประมาณปี {latestYear}</p>
-              <p className="text-xl font-black bg-gradient-to-r from-amber-400 to-teal-300 bg-clip-text text-transparent">
-                ฿{(totalBudget / 1e12).toFixed(2)} ล้านล้าน
-              </p>
-            </div>
-            <div className="float-b absolute right-[26%] top-52 surface-glass !bg-white/5 !border-white/10 rounded-xl px-4 py-3 backdrop-blur-sm">
-              <p className="text-[10px] uppercase tracking-widest text-gray-400">กระทรวง</p>
-              <p className="text-xl font-black text-cyan-300">{ministryCount} หน่วยงาน</p>
-            </div>
-            <div className="float-c absolute right-[6%] top-[19rem] surface-glass !bg-white/5 !border-white/10 rounded-xl px-4 py-3 backdrop-blur-sm">
-              <p className="text-[10px] uppercase tracking-widest text-gray-400">โครงการทั้งหมด</p>
-              <p className="text-xl font-black text-pink-300">{projectCount.toLocaleString()} โครงการ</p>
-            </div>
-          </div>
-
-          {/* Animated city panorama — buildings, river, road, lamps, trees, people */}
-          <CityScape className="relative block w-full h-[230px] md:h-[300px] -mt-6" />
+          <p className="pointer-events-none absolute bottom-3 left-5 z-10 text-[10px] text-gray-500">
+            ภาพ 3D: ความสูงตึก = งบประมาณ 10 กระทรวงสูงสุด ปี {latestYear} · ที่มา: สำนักงบประมาณ (bb.go.th)
+          </p>
         </section>
 
         {/* ── Ministry budget marquee — latest year, real data ──────────────── */}
@@ -339,7 +389,10 @@ export default function LandingPage() {
           <section className="py-16 md:py-20 bg-gray-50 dark:bg-gray-950 border-t border-gray-100 dark:border-gray-900">
             <div className="max-w-6xl mx-auto px-5">
               <Reveal>
-                <BudgetInsights analysis={budgetAnalysis} />
+                <BudgetInsights
+                  analysis={budgetAnalysis}
+                  coveragePct={dataStatus?.status === "incomplete" ? dataStatus.coveragePct : null}
+                />
               </Reveal>
             </div>
           </section>
@@ -486,7 +539,7 @@ export default function LandingPage() {
               </p>
             </Reveal>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-left">
-              {buildWhyStats(latestYear, totalBudget).map((item, i) => (
+              {buildWhyStats(latestYear, officialTotal).map((item, i) => (
                 <Reveal key={i} delay={i * 100} className="h-full">
                   <div className="h-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-6 hover:border-[#7F77DD]/40 hover:shadow-lg hover:shadow-[#7F77DD]/5 transition-[border-color,box-shadow] duration-200">
                     <p className="text-3xl font-black text-gradient-accent mb-1.5 w-fit">{item.stat}</p>

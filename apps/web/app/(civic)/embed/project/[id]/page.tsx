@@ -1,5 +1,6 @@
 import { getBudgetYear, findProject, getAvailableYears } from "@/lib/civic-cache";
 import { notFound } from "next/navigation";
+import { BUDGET_TYPE_SHORT } from "@/lib/budget-types";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -112,7 +113,7 @@ export default async function EmbedProjectPage({ params, searchParams }: Props) 
             <div>
               <p style={{ fontSize: "10px", color: muted }}>ประเภทงบ</p>
               <p style={{ fontSize: "12px", fontWeight: "600" }}>
-                {{ personnel: "บุคลากร", operating: "ดำเนินงาน", investment: "ลงทุน", other: "อื่นๆ" }[project.budget_type]}
+                {BUDGET_TYPE_SHORT[project.budget_type]}
               </p>
             </div>
           </div>

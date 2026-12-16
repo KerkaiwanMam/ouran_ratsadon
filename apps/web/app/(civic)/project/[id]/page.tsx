@@ -17,6 +17,7 @@ import { ChevronRight, Share2, Download, ExternalLink, MapPin, Layers } from "lu
 import { getOptionalAuthFromCookies } from "@/lib/auth-helpers";
 import { formatBahtThai, formatPct } from "@/lib/format";
 import { primaryProvince, THAI_REGIONS } from "@/lib/thai-provinces";
+import { BUDGET_TYPE_SHORT } from "@/lib/budget-types";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -40,12 +41,7 @@ export async function generateMetadata({ params, searchParams }: PageProps) {
   };
 }
 
-const BUDGET_TYPE_LABELS: Record<string, string> = {
-  personnel: "บุคลากร",
-  operating: "ดำเนินงาน",
-  investment: "ลงทุน",
-  other: "อื่นๆ",
-};
+const BUDGET_TYPE_LABELS: Record<string, string> = BUDGET_TYPE_SHORT;
 
 export default async function ProjectDetailPage({ params, searchParams }: PageProps) {
   const { id: rawId } = await params;

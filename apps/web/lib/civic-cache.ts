@@ -23,6 +23,7 @@ import type {
 // Rule 3 on every cold start.
 import { enrichWithRedFlags, CURRENT_ENRICHMENT_VERSION } from "@/lib/civic-red-flags";
 import { primaryProvince } from "@/lib/thai-provinces";
+import { emptyTypeBreakdown } from "@/lib/budget-types";
 
 const cache = new Map<string, CivicBudgetYear>();
 // Tracks years currently being written back during auto-migration so two
@@ -130,7 +131,8 @@ export function computeMinistryList(data: CivicBudgetYear): MinistryListItem[] {
 
 /**
  * Compute ministry summaries with department-level breakdowns including budget
- * type amounts (personnel / operating / investment / other).
+ * type amounts (the 6 groups in lib/budget-types.ts). Sums each project's
+ * per-category type_amounts so mixed projects split correctly.
  * Used by Treemap drill-down and Sunburst chart level-2 view.
  */
 export function computeMinistryWithDepts(data: CivicBudgetYear): MinistryWithFullData[] {
@@ -138,9 +140,15 @@ export function computeMinistryWithDepts(data: CivicBudgetYear): MinistryWithFul
   return ministries.map((m) => {
     const raw = data.ministries.find((rm) => rm.id === m.id);
     const departments: DepartmentWithProjects[] = (raw?.departments ?? []).map((d) => {
-      const budgetTypes: BudgetTypeBreakdown = { personnel: 0, operating: 0, investment: 0, other: 0 };
+      const budgetTypes: BudgetTypeBreakdown = emptyTypeBreakdown();
       for (const p of d.projects) {
-        budgetTypes[p.budget_type] = (budgetTypes[p.budget_type] ?? 0) + p.amount;
+        if (p.type_amounts) {
+          for (const [t, v] of Object.entries(p.type_amounts) as [BudgetType, number][]) {
+            budgetTypes[t] += v;
+          }
+        } else {
+          budgetTypes[p.budget_type] += p.amount;
+        }
       }
       return {
         id: d.id,
@@ -261,7 +269,9 @@ const BUDGET_TYPE_KEYWORDS: Record<BudgetType, string[]> = {
     "วัสดุ",
     "investment",
   ],
-  other: ["อื่นๆ", "other"],
+  subsidy: ["อุดหนุน", "subsidy", "grant"],
+  other: ["รายจ่ายอื่น", "อื่นๆ", "ชำระหนี้", "other"],
+  central: ["งบกลาง", "central"],
 };
 
 const FLAG_KEYWORDS = ["ธงแดง", "ผิดปกติ", "red flag", "ซ้ำซ้อน", "เพิ่มผิดปกติ"];

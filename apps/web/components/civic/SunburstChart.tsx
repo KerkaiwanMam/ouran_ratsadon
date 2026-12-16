@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Flag, ChevronRight, ChevronLeft, Lightbulb } from "lucide-react";
 import type { MinistryWithFullData, BudgetTypeBreakdown } from "@/types/civic";
 import { bahtWithExact, formatPct } from "@/lib/format";
+import { BUDGET_TYPE_LABELS, BUDGET_TYPE_COLORS, BUDGET_TYPE_ORDER } from "@/lib/budget-types";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -15,15 +16,9 @@ const COLORS_MAIN = [
 ];
 const COLOR_OTHER = "#94A3B8";
 
-const BUDGET_TYPE_CONFIG: Record<
-  keyof BudgetTypeBreakdown,
-  { label: string; color: string }
-> = {
-  personnel: { label: "งบบุคลากร", color: "#7F77DD" },
-  operating: { label: "งบดำเนินงาน", color: "#EF9F27" },
-  investment: { label: "งบลงทุน", color: "#1D9E75" },
-  other: { label: "รายจ่ายอื่น", color: "#94A3B8" },
-};
+const BUDGET_TYPE_CONFIG = Object.fromEntries(
+  BUDGET_TYPE_ORDER.map((t) => [t, { label: BUDGET_TYPE_LABELS[t], color: BUDGET_TYPE_COLORS[t] }])
+) as Record<keyof BudgetTypeBreakdown, { label: string; color: string }>;
 
 // ─── Geometry helpers ─────────────────────────────────────────────────────────
 

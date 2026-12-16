@@ -9,6 +9,9 @@ import {
 import RedFlagBadge from "@/components/civic/RedFlagBadge";
 import { ChevronRight, Search, Download, TrendingUp, AlertTriangle } from "lucide-react";
 import type { BudgetTypeBreakdown } from "@/types/civic";
+import { BUDGET_TYPE_LABELS, BUDGET_TYPE_COLORS, BUDGET_TYPE_ORDER, emptyTypeBreakdown } from "@/lib/budget-types";
+import { getDataStatus } from "@/lib/data-status";
+import DataStatusNotice from "@/components/shared/DataStatusNotice";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -31,18 +34,7 @@ export async function generateMetadata({ params, searchParams }: PageProps) {
   };
 }
 
-const BUDGET_TYPE_LABELS: Record<keyof BudgetTypeBreakdown, string> = {
-  personnel: "งบบุคลากร",
-  operating: "งบดำเนินงาน",
-  investment: "งบลงทุน",
-  other: "รายจ่ายอื่น",
-};
-const BUDGET_TYPE_COLORS: Record<keyof BudgetTypeBreakdown, string> = {
-  personnel: "#7F77DD",
-  operating: "#EF9F27",
-  investment: "#1D9E75",
-  other: "#94A3B8",
-};
+
 
 function formatBudget(n: number): string {
   if (n >= 1e12) return `฿${(n / 1e12).toFixed(2)} ล้านล้าน`;
@@ -79,9 +71,11 @@ export default async function MinistryDetailPage({ params, searchParams }: PageP
       personnel: acc.personnel + d.budgetTypes.personnel,
       operating: acc.operating + d.budgetTypes.operating,
       investment: acc.investment + d.budgetTypes.investment,
+      subsidy: acc.subsidy + d.budgetTypes.subsidy,
       other: acc.other + d.budgetTypes.other,
+      central: acc.central + d.budgetTypes.central,
     }),
-    { personnel: 0, operating: 0, investment: 0, other: 0 }
+    emptyTypeBreakdown()
   );
 
   // Sorted departments
@@ -150,6 +144,8 @@ export default async function MinistryDetailPage({ params, searchParams }: PageP
           </div>
         </div>
 
+        <DataStatusNotice status={getDataStatus(data)} className="mt-4" />
+
         {/* ── Key stats ───────────────────────────────────────────── */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5 pt-5 border-t border-gray-100 dark:border-gray-800">
           <div>
@@ -191,7 +187,7 @@ export default async function MinistryDetailPage({ params, searchParams }: PageP
           </p>
           {/* Stacked bar */}
           <div className="flex rounded-full overflow-hidden h-3 mb-3 gap-0.5">
-            {(Object.keys(BUDGET_TYPE_LABELS) as Array<keyof BudgetTypeBreakdown>)
+            {BUDGET_TYPE_ORDER
               .filter((k) => totalBudgetTypes[k] > 0)
               .map((k) => {
                 const pct = (totalBudgetTypes[k] / ministry.budget) * 100;
@@ -209,7 +205,7 @@ export default async function MinistryDetailPage({ params, searchParams }: PageP
           </div>
           {/* Legend */}
           <div className="flex flex-wrap gap-x-4 gap-y-1">
-            {(Object.keys(BUDGET_TYPE_LABELS) as Array<keyof BudgetTypeBreakdown>)
+            {BUDGET_TYPE_ORDER
               .filter((k) => totalBudgetTypes[k] > 0)
               .map((k) => {
                 const pct = (totalBudgetTypes[k] / ministry.budget) * 100;
@@ -400,7 +396,7 @@ export default async function MinistryDetailPage({ params, searchParams }: PageP
 
           {/* Data source */}
           <p className="text-xs text-gray-400 text-center">
-            แหล่งข้อมูล: พ.ร.บ. งบประมาณรายจ่ายประจำปีงบประมาณ พ.ศ. {resolvedYear}
+            แหล่งข้อมูล: {data.metadata.source}
             <br />
             เผยแพร่เพื่อความโปร่งใส โดย ouran_ratsadon
           </p>
