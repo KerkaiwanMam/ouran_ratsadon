@@ -79,3 +79,71 @@ for (const year of years) {
     });
   }
 }
+
+// ─── Accuracy guards (docs/budget-tracking-plan.md, Phase A) ─────────────────
+// Until 2026-12-14 the shipped totals were ~25% too high: multi-year obligation
+// rows were summed into the annual budget and nothing compared the result with
+// the enacted act. These tests pin every shipped year to an official control
+// total (data/control-totals.json) so that can never ship silently again.
+
+const control = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "control-totals.json"), "utf-8"));
+const MATCH_TOLERANCE_PCT = 0.5;
+
+for (const year of years) {
+  const data = loadYear(year);
+
+  test(`budget-${year}: tree sums are internally consistent`, () => {
+    let ministrySum = 0;
+    for (const m of data.ministries) {
+      let deptSum = 0;
+      for (const d of m.departments) {
+        const projectSum = d.projects.reduce((s, p) => s + p.amount, 0);
+        assert.ok(Math.abs(projectSum - d.budget) < 1, `${m.name} / ${d.name}: projects ≠ dept budget`);
+        deptSum += d.budget;
+      }
+      assert.ok(Math.abs(deptSum - m.budget) < 1, `${m.name}: departments ≠ ministry budget`);
+      ministrySum += m.budget;
+    }
+    assert.ok(Math.abs(ministrySum - data.total_budget) < 1, "ministries ≠ total_budget");
+  });
+
+  test(`budget-${year}: total reconciles with the official control total`, () => {
+    const ctl = control.years[year];
+    assert.ok(ctl, `no control total for ${year} in data/control-totals.json`);
+    const coverage = (data.total_budget / ctl.total) * 100;
+    const rec = data.metadata.reconciliation;
+    assert.ok(rec, "metadata.reconciliation missing — rebuild with npm run build:civic-data");
+    if (Math.abs(coverage - 100) <= MATCH_TOLERANCE_PCT) {
+      assert.equal(rec.status, "matched");
+    } else {
+      // A known gap is allowed ONLY when the file declares it (so the UI shows
+      // a warning) and the declared coverage is the true coverage.
+      assert.equal(
+        rec.status,
+        "incomplete",
+        `total ${data.total_budget} is ${coverage.toFixed(2)}% of control ${ctl.total} but not declared incomplete`
+      );
+      assert.ok(Math.abs(rec.coverage_pct - coverage) < 0.05, "declared coverage_pct is stale");
+    }
+    // Never more than the act: an overshoot means rows are being double-counted
+    // (e.g. obligations for other years summed in — the original bug).
+    assert.ok(coverage <= 100 + MATCH_TOLERANCE_PCT, `total exceeds the enacted act (${coverage.toFixed(2)}%)`);
+  });
+
+  test(`budget-${year}: every baht is classified and flags stay a signal`, () => {
+    const tt = data.metadata.type_totals;
+    assert.ok(tt, "metadata.type_totals missing");
+    const typed = Object.values(tt).reduce((s, v) => s + v, 0);
+    assert.ok(Math.abs(typed - data.total_budget) < 1, "type_totals do not sum to total_budget");
+
+    let n = 0;
+    let flagged = 0;
+    for (const p of projects(data)) {
+      n++;
+      if (p.flags.length) flagged++;
+    }
+    // ~68% of projects carried a flag before the plan-level / standard-name
+    // fixes — at that rate a flag means nothing. Keep it under 15%.
+    assert.ok(flagged / n < 0.15, `${((flagged / n) * 100).toFixed(1)}% of projects flagged`);
+  });
+}

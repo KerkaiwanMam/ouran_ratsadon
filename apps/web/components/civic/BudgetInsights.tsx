@@ -15,36 +15,19 @@ import { bahtWithExact, formatPct } from "@/lib/format";
 // Type-only import — erased at build time so this client component never pulls
 // the server-only budget-analysis / civic-cache (fs) chain into the bundle.
 import type { BudgetTypeAnalysis, BudgetTypeKey, Mover } from "@/lib/budget-analysis";
+import { BUDGET_TYPE_LABELS, BUDGET_TYPE_COLORS, BUDGET_TYPE_DESCRIPTIONS } from "@/lib/budget-types";
 
-// Display order (defined here, not imported, to keep the client bundle clean).
-const BUDGET_TYPE_ORDER: BudgetTypeKey[] = ["investment", "operating", "personnel", "other"];
+// Display order: biggest "what the money builds/funds" groups first.
+// (lib/budget-types is client-safe — type-only imports, no fs chain.)
+const BUDGET_TYPE_ORDER: BudgetTypeKey[] = ["investment", "subsidy", "operating", "personnel", "other", "central"];
 
 // Plain-language meta so a first-time visitor understands each budget type.
-const TYPE_META: Record<
-  BudgetTypeKey,
-  { label: string; color: string; plain: string }
-> = {
-  investment: {
-    label: "งบลงทุน",
-    color: "#1D9E75",
-    plain: "สร้างถนน โรงพยาบาล โรงเรียน โครงสร้างพื้นฐาน",
-  },
-  operating: {
-    label: "งบดำเนินงาน",
-    color: "#EF9F27",
-    plain: "ค่าใช้จ่ายให้หน่วยงานทำงานประจำวัน",
-  },
-  personnel: {
-    label: "งบบุคลากร",
-    color: "#7F77DD",
-    plain: "เงินเดือน ค่าตอบแทนข้าราชการและเจ้าหน้าที่",
-  },
-  other: {
-    label: "รายจ่ายอื่น",
-    color: "#64748B",
-    plain: "ชำระหนี้ เงินสำรอง และรายจ่ายอื่นๆ",
-  },
-};
+const TYPE_META = Object.fromEntries(
+  BUDGET_TYPE_ORDER.map((t) => [
+    t,
+    { label: BUDGET_TYPE_LABELS[t], color: BUDGET_TYPE_COLORS[t], plain: BUDGET_TYPE_DESCRIPTIONS[t] },
+  ])
+) as Record<BudgetTypeKey, { label: string; color: string; plain: string }>;
 
 function ChangeBadge({ pct, isNew }: { pct: number | null; isNew?: boolean }) {
   if (isNew || pct === null) {
@@ -73,7 +56,15 @@ function ChangeBadge({ pct, isNew }: { pct: number | null; isNew?: boolean }) {
   );
 }
 
-export default function BudgetInsights({ analysis }: { analysis: BudgetTypeAnalysis }) {
+export default function BudgetInsights({
+  analysis,
+  coveragePct = null,
+}: {
+  analysis: BudgetTypeAnalysis;
+  /** Set when the current year's line items don't reach the enacted total —
+   *  YoY drops are then partly missing data, not real cuts. */
+  coveragePct?: number | null;
+}) {
   const { currentYear, prevYear, grandTotalCurrent, typeTotals, ministries, movers } = analysis;
 
   const [dimension, setDimension] = useState<"ministry" | "department">("ministry");
@@ -137,10 +128,20 @@ export default function BudgetInsights({ analysis }: { analysis: BudgetTypeAnaly
         <div className="flex items-center gap-2.5 mb-4">
           <span className="w-1 h-5 rounded-full bg-[#7F77DD]" aria-hidden="true" />
           <h3 className="text-base font-bold text-gray-900 dark:text-white">
-            งบแบ่งเป็น 4 ประเภท — เทียบกับปีก่อน
+            งบแบ่งเป็น {BUDGET_TYPE_ORDER.length} กลุ่ม — เทียบกับปีก่อน
           </h3>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {coveragePct !== null && (
+          <p
+            role="note"
+            className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700/40 dark:bg-amber-900/10 dark:text-amber-200"
+          >
+            <Info size={14} className="mt-0.5 shrink-0 text-amber-500" aria-hidden="true" />
+            ข้อมูลรายโครงการปี {currentYear} ครอบคลุม {coveragePct.toFixed(1)}% ของวงเงินตาม พ.ร.บ. — ตัวเลขที่ &quot;ลดลง&quot;
+            บางส่วนมาจากรายการที่ยังไม่อยู่ในชุดข้อมูล (เช่น เงินทุนหมุนเวียน) ไม่ใช่การตัดงบจริงทั้งหมด
+          </p>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {BUDGET_TYPE_ORDER.map((t) => {
             const stat = typeTotals[t];
             const meta = TYPE_META[t];

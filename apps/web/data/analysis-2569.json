@@ -1,0 +1,1382 @@
+{
+  "fiscalYear": "2569",
+  "analysis": "benford_entropy",
+  "ministries": [
+    {
+      "ministry": "กระทรวงกลาโหม",
+      "line_item_count": 709,
+      "benford": {
+        "n": 709,
+        "observed_freq": [
+          0.2835,
+          0.1749,
+          0.1298,
+          0.1072,
+          0.0776,
+          0.0677,
+          0.0733,
+          0.0508,
+          0.0353
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 6.255,
+        "p_value": 0.6187,
+        "mad": 0.0069,
+        "conformity": "acceptable"
+      },
+      "concentration": {
+        "normalized_entropy": 0.5783
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.511718+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงการคลัง",
+      "line_item_count": 668,
+      "benford": {
+        "n": 668,
+        "observed_freq": [
+          0.3832,
+          0.1647,
+          0.1183,
+          0.0674,
+          0.0853,
+          0.0479,
+          0.0449,
+          0.0494,
+          0.0389
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 28.375,
+        "p_value": 0.0004,
+        "mad": 0.0196,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.1751
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.513732+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงการต่างประเทศ",
+      "line_item_count": 241,
+      "benford": {
+        "n": 241,
+        "observed_freq": [
+          0.3485,
+          0.2697,
+          0.112,
+          0.1079,
+          0.0498,
+          0.029,
+          0.0415,
+          0.0332,
+          0.0083
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 32.264,
+        "p_value": 0.0001,
+        "mad": 0.0338,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.6564
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.515488+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงการท่องเที่ยวและกีฬา",
+      "line_item_count": 510,
+      "benford": {
+        "n": 510,
+        "observed_freq": [
+          0.2863,
+          0.2176,
+          0.1255,
+          0.0961,
+          0.0647,
+          0.0686,
+          0.0529,
+          0.049,
+          0.0392
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 7.493,
+        "p_value": 0.4845,
+        "mad": 0.0097,
+        "conformity": "acceptable"
+      },
+      "concentration": {
+        "normalized_entropy": 0.7321
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.515488+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงการพัฒนาสังคมและความมั่นคงของมนุษย์",
+      "line_item_count": 806,
+      "benford": {
+        "n": 806,
+        "observed_freq": [
+          0.3697,
+          0.16,
+          0.1017,
+          0.0868,
+          0.0856,
+          0.0447,
+          0.0645,
+          0.0422,
+          0.0447
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 26.406,
+        "p_value": 0.0009,
+        "mad": 0.0181,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.3711
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.518203+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงการอุดมศึกษา วิทยาศาสตร์ วิจัยและนวัตกรรม",
+      "line_item_count": 5512,
+      "benford": {
+        "n": 5512,
+        "observed_freq": [
+          0.3139,
+          0.1852,
+          0.1368,
+          0.1152,
+          0.0731,
+          0.0519,
+          0.0459,
+          0.0377,
+          0.0403
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 89.014,
+        "p_value": 0.0,
+        "mad": 0.0116,
+        "conformity": "acceptable"
+      },
+      "concentration": {
+        "normalized_entropy": 0.7129
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.520751+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงคมนาคม",
+      "line_item_count": 4947,
+      "benford": {
+        "n": 4947,
+        "observed_freq": [
+          0.5025,
+          0.2086,
+          0.1189,
+          0.0461,
+          0.0309,
+          0.0289,
+          0.0218,
+          0.0216,
+          0.0206
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 1346.803,
+        "p_value": 0.0,
+        "mad": 0.052,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.8434
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.531404+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงดิจิทัลเพื่อเศรษฐกิจและสังคม",
+      "line_item_count": 329,
+      "benford": {
+        "n": 329,
+        "observed_freq": [
+          0.3526,
+          0.1581,
+          0.1155,
+          0.0912,
+          0.0638,
+          0.0578,
+          0.0334,
+          0.0608,
+          0.0669
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 12.476,
+        "p_value": 0.1312,
+        "mad": 0.0183,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.7011
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.533385+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงทรัพยากรธรรมชาติและสิ่งแวดล้อม",
+      "line_item_count": 1721,
+      "benford": {
+        "n": 1721,
+        "observed_freq": [
+          0.3614,
+          0.1662,
+          0.1354,
+          0.0906,
+          0.0645,
+          0.0546,
+          0.05,
+          0.0413,
+          0.036
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 41.369,
+        "p_value": 0.0,
+        "mad": 0.0157,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.7473
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.535398+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงพลังงาน",
+      "line_item_count": 416,
+      "benford": {
+        "n": 416,
+        "observed_freq": [
+          0.2572,
+          0.1731,
+          0.149,
+          0.1058,
+          0.0817,
+          0.0865,
+          0.0481,
+          0.0457,
+          0.0529
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 8.776,
+        "p_value": 0.3615,
+        "mad": 0.0138,
+        "conformity": "marginal"
+      },
+      "concentration": {
+        "normalized_entropy": 0.7501
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.535398+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงพาณิชย์",
+      "line_item_count": 684,
+      "benford": {
+        "n": 684,
+        "observed_freq": [
+          0.3099,
+          0.1827,
+          0.133,
+          0.1082,
+          0.0789,
+          0.0453,
+          0.0541,
+          0.0395,
+          0.0482
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 8.484,
+        "p_value": 0.3877,
+        "mad": 0.0083,
+        "conformity": "acceptable"
+      },
+      "concentration": {
+        "normalized_entropy": 0.7604
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.535398+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงมหาดไทย",
+      "line_item_count": 3808,
+      "benford": {
+        "n": 3808,
+        "observed_freq": [
+          0.3585,
+          0.2411,
+          0.1008,
+          0.0717,
+          0.0444,
+          0.0465,
+          0.0475,
+          0.0315,
+          0.058
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 306.233,
+        "p_value": 0.0,
+        "mad": 0.0299,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.5272
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.535398+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงยุติธรรม",
+      "line_item_count": 938,
+      "benford": {
+        "n": 938,
+        "observed_freq": [
+          0.3465,
+          0.1738,
+          0.1237,
+          0.0853,
+          0.0768,
+          0.0554,
+          0.0544,
+          0.0394,
+          0.0448
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 12.456,
+        "p_value": 0.132,
+        "mad": 0.0101,
+        "conformity": "acceptable"
+      },
+      "concentration": {
+        "normalized_entropy": 0.6152
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.547352+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงวัฒนธรรม",
+      "line_item_count": 578,
+      "benford": {
+        "n": 578,
+        "observed_freq": [
+          0.3235,
+          0.1713,
+          0.1488,
+          0.09,
+          0.083,
+          0.0554,
+          0.0536,
+          0.0433,
+          0.0311
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 8.827,
+        "p_value": 0.3571,
+        "mad": 0.0112,
+        "conformity": "acceptable"
+      },
+      "concentration": {
+        "normalized_entropy": 0.7431
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.549363+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงศึกษาธิการ",
+      "line_item_count": 1971,
+      "benford": {
+        "n": 1971,
+        "observed_freq": [
+          0.2588,
+          0.1882,
+          0.2207,
+          0.1192,
+          0.07,
+          0.0401,
+          0.0375,
+          0.032,
+          0.0335
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 226.377,
+        "p_value": 0.0,
+        "mad": 0.0289,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.3405
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.552735+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงสาธารณสุข",
+      "line_item_count": 2469,
+      "benford": {
+        "n": 2469,
+        "observed_freq": [
+          0.4265,
+          0.1952,
+          0.1069,
+          0.0786,
+          0.0668,
+          0.0397,
+          0.0356,
+          0.0292,
+          0.0215
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 257.805,
+        "p_value": 0.0,
+        "mad": 0.0321,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.3508
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.556937+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงอุตสาหกรรม",
+      "line_item_count": 565,
+      "benford": {
+        "n": 565,
+        "observed_freq": [
+          0.315,
+          0.1805,
+          0.1504,
+          0.0973,
+          0.0708,
+          0.0531,
+          0.0531,
+          0.0372,
+          0.0425
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 8.021,
+        "p_value": 0.4314,
+        "mad": 0.0099,
+        "conformity": "acceptable"
+      },
+      "concentration": {
+        "normalized_entropy": 0.7507
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.558938+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงเกษตรและสหกรณ์",
+      "line_item_count": 4269,
+      "benford": {
+        "n": 4269,
+        "observed_freq": [
+          0.334,
+          0.193,
+          0.123,
+          0.0885,
+          0.0832,
+          0.0583,
+          0.0501,
+          0.0335,
+          0.0363
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 70.095,
+        "p_value": 0.0,
+        "mad": 0.012,
+        "conformity": "acceptable"
+      },
+      "concentration": {
+        "normalized_entropy": 0.8004
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.563940+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "กระทรวงแรงงาน",
+      "line_item_count": 466,
+      "benford": {
+        "n": 466,
+        "observed_freq": [
+          0.367,
+          0.176,
+          0.118,
+          0.088,
+          0.0815,
+          0.0429,
+          0.0429,
+          0.0472,
+          0.0365
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 14.184,
+        "p_value": 0.0771,
+        "mad": 0.0152,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.1464
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.564939+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "งบกลาง",
+      "line_item_count": 12,
+      "benford": null,
+      "concentration": {
+        "normalized_entropy": 0.5392
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.565940+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "จังหวัดและกลุ่มจังหวัด",
+      "line_item_count": 2353,
+      "benford": {
+        "n": 2353,
+        "observed_freq": [
+          0.3383,
+          0.2269,
+          0.1215,
+          0.0769,
+          0.0782,
+          0.0408,
+          0.0361,
+          0.034,
+          0.0472
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 112.424,
+        "p_value": 0.0,
+        "mad": 0.0199,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.9164
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.568940+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "รัฐวิสาหกิจ",
+      "line_item_count": 922,
+      "benford": {
+        "n": 922,
+        "observed_freq": [
+          0.3113,
+          0.1768,
+          0.1193,
+          0.1009,
+          0.0998,
+          0.0629,
+          0.0336,
+          0.0412,
+          0.0542
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 18.543,
+        "p_value": 0.0175,
+        "mad": 0.0098,
+        "conformity": "acceptable"
+      },
+      "concentration": {
+        "normalized_entropy": 0.6673
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.571938+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "สภากาชาดไทย",
+      "line_item_count": 21,
+      "benford": null,
+      "concentration": {
+        "normalized_entropy": 0.2056
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.572625+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "สำนักนายกรัฐมนตรี",
+      "line_item_count": 1649,
+      "benford": {
+        "n": 1649,
+        "observed_freq": [
+          0.3135,
+          0.1577,
+          0.1261,
+          0.0916,
+          0.0819,
+          0.0722,
+          0.0497,
+          0.0522,
+          0.0552
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 10.535,
+        "p_value": 0.2295,
+        "mad": 0.0071,
+        "conformity": "acceptable"
+      },
+      "concentration": {
+        "normalized_entropy": 0.7009
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.575639+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "ส่วนราชการในพระองค์",
+      "line_item_count": 1,
+      "benford": null,
+      "concentration": {
+        "normalized_entropy": 0.0
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.575639+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "ส่วนราชการไม่สังกัดสำนักนายกรัฐมนตรี กระทรวง หรือทบวง และหน่วยงานภายใต้การควบคุมดูแลของนายกรัฐมนตรี",
+      "line_item_count": 1196,
+      "benford": {
+        "n": 1196,
+        "observed_freq": [
+          0.3244,
+          0.1965,
+          0.1204,
+          0.1028,
+          0.0744,
+          0.0527,
+          0.0443,
+          0.0385,
+          0.046
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 17.237,
+        "p_value": 0.0277,
+        "mad": 0.0111,
+        "conformity": "acceptable"
+      },
+      "concentration": {
+        "normalized_entropy": 0.3562
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.577638+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "หน่วยงานของรัฐสภา",
+      "line_item_count": 40,
+      "benford": {
+        "n": 40,
+        "observed_freq": [
+          0.3,
+          0.175,
+          0.15,
+          0.15,
+          0.075,
+          0.05,
+          0.025,
+          0.05,
+          0.025
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 2.674,
+        "p_value": 0.9531,
+        "mad": 0.0174,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.7144
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.578634+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "หน่วยงานของศาล",
+      "line_item_count": 75,
+      "benford": {
+        "n": 75,
+        "observed_freq": [
+          0.24,
+          0.2267,
+          0.0667,
+          0.1067,
+          0.0933,
+          0.1333,
+          0.0533,
+          0.04,
+          0.04
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 9.521,
+        "p_value": 0.3002,
+        "mad": 0.0313,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.3724
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.579641+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "หน่วยงานขององค์กรอิสระและองค์กรอัยการ",
+      "line_item_count": 233,
+      "benford": {
+        "n": 233,
+        "observed_freq": [
+          0.3219,
+          0.1631,
+          0.1073,
+          0.0987,
+          0.1245,
+          0.0944,
+          0.0343,
+          0.03,
+          0.0258
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 16.126,
+        "p_value": 0.0406,
+        "mad": 0.0212,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.5198
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.580640+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "หน่วยงานอื่นของรัฐ",
+      "line_item_count": 23,
+      "benford": null,
+      "concentration": {
+        "normalized_entropy": 0.6266
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.581639+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    },
+    {
+      "ministry": "อปท",
+      "line_item_count": 11561,
+      "benford": {
+        "n": 11561,
+        "observed_freq": [
+          0.2441,
+          0.1856,
+          0.0939,
+          0.0684,
+          0.071,
+          0.0927,
+          0.099,
+          0.068,
+          0.0773
+        ],
+        "expected_freq": [
+          0.301,
+          0.1761,
+          0.1249,
+          0.0969,
+          0.0792,
+          0.0669,
+          0.058,
+          0.0512,
+          0.0458
+        ],
+        "chi_square": 1091.594,
+        "p_value": 0.0,
+        "mad": 0.0277,
+        "conformity": "nonconforming"
+      },
+      "concentration": {
+        "normalized_entropy": 0.844
+      },
+      "_provenance": {
+        "method": "Benford's Law (first-digit) + Chi-square; Shannon entropy",
+        "params": {
+          "min_sample": 30,
+          "entropy_base": 2,
+          "rows": "FISCAL_YEAR == target year only"
+        },
+        "source_dataset": "budget-2569.csv",
+        "source_version": "pipeline 0.1.0 @ baf5fec",
+        "computed_at": "2026-12-13T17:25:59.593382+00:00",
+        "formula": "P(d)=log10(1+1/d), d=1..9; MAD=mean|observed-expected|"
+      }
+    }
+  ]
+}

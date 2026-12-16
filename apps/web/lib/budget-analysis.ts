@@ -8,13 +8,15 @@
 import { getBudgetYear, computeMinistryWithDepts, onYearInvalidated } from "@/lib/civic-cache";
 import type { BudgetTypeBreakdown } from "@/types/civic";
 
-export type BudgetTypeKey = keyof BudgetTypeBreakdown; // personnel|operating|investment|other
+export type BudgetTypeKey = keyof BudgetTypeBreakdown; // see lib/budget-types.ts
 
 export const BUDGET_TYPE_ORDER: BudgetTypeKey[] = [
   "investment",
+  "subsidy",
   "operating",
   "personnel",
   "other",
+  "central",
 ];
 
 export interface TypeStat {
@@ -72,7 +74,7 @@ export interface BudgetTypeAnalysis {
   };
 }
 
-const TYPES: BudgetTypeKey[] = ["personnel", "operating", "investment", "other"];
+const TYPES: BudgetTypeKey[] = ["personnel", "operating", "investment", "subsidy", "other", "central"];
 
 function pctChange(cur: number, prev: number): number | null {
   if (prev <= 0) return null;
@@ -80,7 +82,7 @@ function pctChange(cur: number, prev: number): number | null {
 }
 
 function emptyTypes(): Record<BudgetTypeKey, number> {
-  return { personnel: 0, operating: 0, investment: 0, other: 0 };
+  return { personnel: 0, operating: 0, investment: 0, subsidy: 0, other: 0, central: 0 };
 }
 
 interface EntityAgg {

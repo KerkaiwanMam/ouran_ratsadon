@@ -11,6 +11,8 @@ import type { BudgetYearSummary, MinistryListItem } from "@/types/civic";
 import type { ProvinceData } from "@/lib/civic-cache";
 import Link from "next/link";
 import { Search, Download, LayoutGrid, Table2, PieChart, Map, TrendingDown, ArrowUpRight } from "lucide-react";
+import DataStatusNotice from "@/components/shared/DataStatusNotice";
+import type { DataStatus } from "@/lib/data-status";
 
 // ─── Fiscal context bar ───────────────────────────────────────────────────────
 
@@ -71,9 +73,10 @@ interface Props {
   data: BudgetYearSummary;
   availableYears: string[];
   provinces: ProvinceData[];
+  dataStatus: DataStatus;
 }
 
-export default function ExplorePage({ data, availableYears, provinces }: Props) {
+export default function ExplorePage({ data, availableYears, provinces, dataStatus }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   // Years now come from getAvailableYears() (server side, scans the data/
@@ -224,6 +227,9 @@ export default function ExplorePage({ data, availableYears, provinces }: Props) 
         ))}
       </div>
 
+      {/* Data provenance + reconciliation status (A-4) */}
+      <DataStatusNotice status={dataStatus} className="mb-3" />
+
       {/* Fiscal context bar */}
       <FiscalContextBar year={year} totalBudget={data.totalBudget} />
 
@@ -262,7 +268,7 @@ export default function ExplorePage({ data, availableYears, provinces }: Props) 
 
       {/* Data source */}
       <p className="text-xs text-gray-400 mt-4 text-center">
-        แหล่งข้อมูล: พ.ร.บ. งบประมาณรายจ่ายประจำปีงบประมาณ พ.ศ. {year} •{" "}
+        แหล่งข้อมูล: {dataStatus.stageLabel} ปีงบประมาณ พ.ศ. {year} (ชุดข้อมูล Thailand&apos;s Budget — kaogeek/WeVis) •{" "}
         เผยแพร่เพื่อความโปร่งใสโดย ouran_ratsadon
       </p>
     </div>

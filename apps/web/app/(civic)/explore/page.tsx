@@ -11,6 +11,7 @@ import {
 } from "@/lib/civic-cache";
 import type { BudgetYearSummary } from "@/types/civic";
 import ExplorePage from "./ExplorePage";
+import { getDataStatus } from "@/lib/data-status";
 
 export const metadata = {
   title: "งบอุ้มราษฎร Explorer — ouran_ratsadon",
@@ -37,7 +38,14 @@ async function ExploreContent({ year }: { year: string }) {
   };
   const provinces = getProvinceData(data);
 
-  return <ExplorePage data={summary} availableYears={getAvailableYears()} provinces={provinces} />;
+  return (
+    <ExplorePage
+      data={summary}
+      availableYears={getAvailableYears()}
+      provinces={provinces}
+      dataStatus={getDataStatus(data)}
+    />
+  );
 }
 
 export default async function Page({ searchParams }: PageProps) {

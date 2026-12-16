@@ -1,4 +1,16 @@
-export type BudgetType = "personnel" | "operating" | "investment" | "other";
+/** The five official agency expenditure categories (งบรายจ่าย 5 ประเภท)
+ *  plus "central" = งบกลาง, which the budget act lists as its own group.
+ *  Labels/colours live in lib/budget-types.ts. */
+export type BudgetType = "personnel" | "operating" | "investment" | "subsidy" | "other" | "central";
+
+/** Which document stage a year's figures come from — shown to users so a
+ *  draft-bill number is never mistaken for the enacted act. */
+export type SourceStage = "draft_bill" | "budget_document" | "enacted";
+
+/** How a project row got its name: a real project/output from the budget
+ *  document, or a fallback to the plan (แผนงาน) name when the row had neither.
+ *  Plan-level rows are aggregates, not projects — red-flag rules skip them. */
+export type NameLevel = "project" | "output" | "plan";
 export type FlagRule = "unusual_increase" | "statistical_outlier" | "duplicate" | "ratio_anomaly";
 export type FlagSeverity = "critical" | "warning";
 export type ColorCategory = "purple" | "amber" | "teal" | "coral" | "gray";
@@ -32,7 +44,17 @@ export interface BudgetProject {
   amount: number;
   previous_amount: number;
   change_pct: number;
+  /** Dominant category by amount (kept for filtering/sorting). */
   budget_type: BudgetType;
+  /** Amount per category for THIS project's current-year rows — a project can
+   *  mix categories, so aggregate charts must sum these, not budget_type. */
+  type_amounts?: Partial<Record<BudgetType, number>>;
+  name_level?: NameLevel;
+  /** Multi-year obligation rows (งบผูกพันข้ามปี) listed with this project in
+   *  the budget document for years OTHER than this fiscal year. Kept apart
+   *  from `amount` — summing them in overstated totals by ~25% (fixed
+   *  2026-12-14, see docs/budget-tracking-plan.md A1). Years in พ.ศ. */
+  commitments?: BudgetHistory[];
   /** Raw Thai category text from categoryLv1 (e.g. "งบบุคลากร", "งบดำเนินงาน").
    *  More descriptive than the normalised budget_type enum. Optional because
    *  older JSON files may not have this field. */
@@ -78,6 +100,28 @@ export interface CivicBudgetYear {
      *  If absent or mismatched, getBudgetYear() re-enriches the file so rule
      *  changes (thresholds, labels, nan-filtering) propagate without re-upload. */
     enriched_version?: string;
+    /** Document stage of the source rows (draft bill / budget doc / act). */
+    source_stage?: SourceStage;
+    /** Reconciliation against the official control total for the year. */
+    reconciliation?: {
+      control_total: number;
+      control_source: string;
+      /** total_budget / control_total × 100 */
+      coverage_pct: number;
+      status: "matched" | "incomplete";
+    };
+    /** Build provenance — written by scripts/build-civic-data.ts. */
+    build?: {
+      script: string;
+      source_sha256: string;
+      source_rows: number;
+      current_year_rows: number;
+      other_year_rows: number;
+    };
+    /** Sum per category across all current-year rows. */
+    type_totals?: Record<BudgetType, number>;
+    /** Obligation rows for other years, summed by year (พ.ศ.). */
+    commitments_by_year?: BudgetHistory[];
   };
 }
 
@@ -151,12 +195,14 @@ export interface ProjectSummary {
   firstFlag?: { severity: FlagSeverity; label: string };
 }
 
-/** Budget split by expenditure type — 4 categories, sums to dept.budget */
+/** Budget split by expenditure type — 6 groups, sums to dept.budget */
 export interface BudgetTypeBreakdown {
   personnel: number;  // งบบุคลากร
   operating: number;  // งบดำเนินงาน
   investment: number; // งบลงทุน
-  other: number;      // รายจ่ายอื่น
+  subsidy: number;    // งบเงินอุดหนุน
+  other: number;      // งบรายจ่ายอื่น
+  central: number;    // งบกลาง
 }
 
 /** Department with expenditure-type breakdown for Sunburst level-2 drill-down */
