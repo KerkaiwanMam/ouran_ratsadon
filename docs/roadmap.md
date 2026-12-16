@@ -124,3 +124,15 @@ Additionally: full Next.js API reference (`docs/nextjs-api.html`) — standalone
 - **2026-06-14 (later, same day) — switched off Anthropic API**: the initial build used `@anthropic-ai/sdk` (`ANTHROPIC_API_KEY`/`ANTHROPIC_MODEL`, pay-per-token, no free tier). Replaced with the rule-based engine above to keep the feature free; `@anthropic-ai/sdk` uninstalled, env placeholders removed, dead "unconfigured" (503) UI gate removed.
 
 Deferred: a free-tier LLM (e.g. Google Gemini free tier) for free-form Q&A beyond the fixed intents — would slot in as an optional upgrade on top of the rule-based fallback. Also deferred: streaming responses, conversation persistence (`ChatMessage` model — history is client-held for now).
+
+**Civic Layer analysis upgrades (2026-07-05 → 07-06, commits `1223d88` → `baf5fec`; snapshot updated 2026-12-06).** Driven by `budget-explorer-execution-plan.md` (Sprint 0 done; Sprint 1 in progress) — full per-feature status in that file's section 0.3, delivered work + next steps in section 0.7:
+
+- **Data fix**: FY2569 YoY backfill (unusual-increase flag restored on 211 projects) + regression test guarding it (`apps/web/tests/data-invariants.test.mjs`, `npm test`).
+- **Province layer**: province extraction from item-detail text (`lib/thai-provinces.ts`, 77 provinces), single-pass index in `civic-cache.ts`, `/region/[name]`, `/province/[name]` (filterable by ministry/budget type), `/project/[id]?province=` scoped view.
+- **Landing dashboard** (`/`): YoY by budget type, top movers by ministry/department (matched-only + caveat), budget-type-filterable ministry table — `lib/budget-analysis.ts` (memoized, invalidated via `onYearInvalidated()`) + `components/civic/BudgetInsights.tsx`.
+- **Charts/UX**: `/fiscal-overview` on `lightweight-charts`; project history as zoomed line chart; sunburst legend redesigned (ranked, full names, real amounts); sortable item table with analysis panel; Thai currency format everywhere (`lib/format.ts`).
+- **Track A pipeline** (`pipeline/`): 5-stage scaffold, F-04 Benford/entropy starter + golden tests, data.go.th CKAN ingest confirmed.
+
+Known data caveat: department names drift across years in the source (e.g. "กรมขนส่งทางบก" vs "กรมการขนส่งทางบก") — only 387/2,978 departments match by exact name. Fix = reviewed mapping table (shared with F-05 entity matching).
+
+**Next (priority order):** F-02 methodology page → CI for existing tests → F-13 rule engine → F-15 investment ≥20% gauge → F-01 CPI real/nominal + F-03 data dictionary → department mapping table → locate per-contract procurement dataset (F-05/F-06).
